@@ -105,8 +105,10 @@ section>h2{font-size:17px;margin-bottom:10px}
 .law p,.law li{font:16px/1.9 var(--mincho)}
 .law p{margin:6px 0}.law ol{list-style:none;margin:0;padding:0}
 .law .d1{padding-left:1em}.law .d2{padding-left:2em}.law .d3{padding-left:3em}
-.law .doc{background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:14px}
-.law .doc p{white-space:pre-line}
+.law .doc{background:var(--soft);border-radius:10px;padding:4px 14px 8px;margin-top:14px}
+.law .doc summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:15px}
+.law h4{font-size:15px;margin:16px 0 4px}
+.law .warn{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font:14px/1.6 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(680px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0008}
 .sh{padding:0 20px calc(28px + env(safe-area-inset-bottom))}

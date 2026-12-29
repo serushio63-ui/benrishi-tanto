@@ -10,6 +10,7 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 今日・選んで解く・進み具合・設定 | `js/app.js` |
 | 条文を読む画面 | `js/laws.js` |
 | 過去問や青本の資料の形と確かめ方 | `js/data.js`（先頭に説明） |
+| 青本（第22版）と審査基準のPDFから資料を作る | `tools/aohon-lines.py` と `tools/docs.py`（使い方は先頭。できた物はリポジトリに入れない） |
 | 記録の保存、日付（朝4時までは前の日） | `js/store.js` |
 | 条文と条文問題を作り直す（法改正の時） | `python3 -I tools/laws.py`（e-Govから取る） |
 

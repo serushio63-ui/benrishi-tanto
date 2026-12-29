@@ -1,6 +1,6 @@
 /* 条文を読む画面と小窓 */
 import { el, btn, sel, sheet, toast } from './ui.js';
-import { law, lawName, artLabel, docsOf, LAWS } from './data.js';
+import { law, lawName, artLabel, docsOf, LAWS, PACKS } from './data.js';
 
 export function article(key, a, head = true) {
   const box = el('div.law', { id: `a-${a.n}` });
@@ -9,8 +9,13 @@ export function article(key, a, head = true) {
     box.append(el('p', {}, n ? n + '　' : '', ss.join('')));
     if (its.length) box.append(el('ol', {}, its.map(([d, t, x]) => el(`li.d${Math.min(d, 3)}`, {}, `${t}　${x}`))));
   }
-  for (const d of docsOf(`${key}:${a.n}`)) box.append(el('div.doc', {}, el('b', {}, d.title || d.from), el('p', {}, d.text)));
+  const ds = docsOf(`${key}:${a.n}`);
+  for (const d of ds) box.append(el('details.doc', { open: ds.length === 1 }, el('summary', {}, d.title), docBody(d)));
   return box;
+}
+const docBody = d => [d.note && el('p.warn', {}, d.note), d.text.split('\n').map(t => el(/^〔.{1,30}$/.test(t) ? 'h4' : 'p', {}, t))];
+function openDoc(d) {
+  sheet(d.ref ? `${lawName(d.ref)} ${artLabel(d.ref)}` : d.title, d.ref && el('p.sub', {}, d.title), el('div.law', {}, docBody(d)), el('div.row', { style: 'margin-top:18px' }, (d.refs || (d.ref ? [d.ref] : [])).map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
 }
 export async function openArticle(ref) {
   const [key, n] = ref.split(':');
@@ -28,8 +33,17 @@ let at = 'patent', word = '';
 export function lawScreen(view) {
   const out = el('div'), q = el('input', { type: 'search', placeholder: '条番号（29の2）か言葉（通常実施権）', 'aria-label': '条文を探す', value: word, enterkeyhint: 'search' });
   let turn = 0, wait;
+  if (at.startsWith('pack ') && !PACKS.some(p => 'pack ' + p.id === at)) at = 'patent';
   const draw = async () => {
     const my = ++turn; let l;
+    if (at.startsWith('pack ')) {
+      const w = word.trim(), all = PACKS.find(p => 'pack ' + p.id === at)?.docs || [], no = artNo(w);
+      const hit = all.filter(d => !w || (no ? (d.refs || [d.ref]).some(r => r && r.split(':')[1] === no) : (d.title + d.text).includes(w)));
+      out.replaceChildren(el('p.sub', { style: 'margin-top:12px' }, hit.length ? `${hit.length}件` : 'あてはまる所がありません。言葉を短くしてみてください。'),
+        el('ul.list', {}, hit.slice(0, 300).map(d => { const i = w && !no ? d.text.indexOf(w) : -1, r = d.ref || d.refs?.[0]; return el('li', {}, btn([el('span', {}, d.ref ? `${lawName(r)} ${artLabel(r)}` : d.title), el('small', {}, i >= 0 ? '…' + d.text.slice(Math.max(0, i - 18), i + 30) + '…' : d.ref ? d.title : '')], () => openDoc(d), 'item')); })),
+        hit.length > 300 && el('p.sub', {}, '多いので300件まで出しています。言葉で絞ってください。') || '');
+      return;
+    }
     try { l = await law(at); } catch (e) { out.replaceChildren(el('p', {}, e.message)); return; }
     if (my !== turn) return;
     const w = word.trim(), no = artNo(w);
@@ -45,7 +59,7 @@ export function lawScreen(view) {
     out.replaceChildren(el('p.sub', { style: 'margin-top:12px' }, list.length ? `${list.length}条` : 'あてはまる条文がありません。言葉を短くするか、ほかの法令を選んでください。'), box);
   };
   q.addEventListener('input', () => { word = q.value; clearTimeout(wait); wait = setTimeout(draw, 150); });
-  view.append(el('h1', { style: 'font-size:24px;margin-bottom:14px' }, '条文'), sel(LAWS.map(l => [l.key, l.name]), at, v => { at = v; draw(); }), el('div', { style: 'height:10px' }), q, out);
+  view.append(el('h1', { style: 'font-size:24px;margin-bottom:14px' }, '条文'), sel([...LAWS.map(l => [l.key, l.name]), ...PACKS.filter(p => p.docs?.length).map(p => ['pack ' + p.id, p.name])], at, v => { at = v; draw(); }), el('div', { style: 'height:10px' }), q, out);
   draw();
 }
 export { lawName };

@@ -4,7 +4,7 @@
    { format:'benrishi-pack', id:'tanto-r7', name:'令和7年度 短答', source:'出典',
      cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0,
               why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
-     docs:[{ ref:'patent:29', title:'青本 第29条', text:'…' }] }  */
+     docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }] }  */
 import { SUBJECTS, KINDS } from './config.js';
 import { packs } from './store.js';
 export let CARDS = [], LAWS = [], PACKS = [];
@@ -22,7 +22,7 @@ export async function refresh() {
   CARDS = [...PACKS.flatMap(p => p.cards || []), ...base];
   byId.clear(); docs.clear();
   for (const c of CARDS) { c.refs ||= c.ref ? [c.ref] : []; byId.set(c.id, c); }
-  for (const p of PACKS) for (const d of p.docs || []) docs.set(d.ref, [...(docs.get(d.ref) || []), { ...d, from: p.name }]);
+  for (const p of PACKS) for (const d of p.docs || []) for (const r of d.refs || (d.ref ? [d.ref] : [])) docs.set(r, [...(docs.get(r) || []), d]);
 }
 export const docsOf = ref => docs.get(ref) || [];
 export const law = key => { if (!laws.has(key)) laws.set(key, get(`data/laws/${key}.json`).catch(e => { laws.delete(key); throw e; })); return laws.get(key); };
@@ -45,7 +45,7 @@ export function check(p) {
     if (typeof c.q !== 'string' || !Array.isArray(c.choices) || c.choices.length < 2 || !Number.isInteger(c.answer) || !(c.answer in c.choices)) bad(at + '問題文・選択肢・答えの形が違います');
     if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
   });
-  (p.docs || []).forEach((d, i) => { if (!okRef(d.ref) || typeof d.text !== 'string') bad(`${i + 1}件目の文書の形が違います`); });
+  (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
   return p;
 }
 const okRef = r => typeof r === 'string' && /^[a-z-]+:\d+(_\d+)*$/.test(r) && LAWS.some(l => l.key === r.split(':')[0]);
