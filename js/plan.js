@@ -42,7 +42,8 @@ export const topics = (subject, years) => {
   for (const c of CARDS) if (c.subject === subject && (!years || c.year)) { const k = topicKey(c); m.set(k, (m.get(k) || 0) + 1); }
   return m;
 };
-const topicKey = c => `${c.refs[0]?.split(':')[0] || ''}|${c.topic || 'その他'}`;
+/* 過去問は出題のテーマで、条文の問題は法令の章で分ける */
+const topicKey = c => c.kind === 'past' ? `past|${c.topic || 'その他'}` : `${c.refs[0]?.split(':')[0] || ''}|${c.topic || 'その他'}`;
 export function pick({ subject, topic, kind, year, only, n, stale }) {
   let a = CARDS.filter(c => (stale || !c.stale) && (!subject || c.subject === subject) && (!topic || topicKey(c) === topic) && (!kind || c.kind === kind) && (!year || c.year === +year));
   if (only === 'weak') a = a.filter(c => S.c[c.id]?.[4] > 0 && S.c[c.id][1] < SOLID).sort((x, y) => S.c[y.id][4] - S.c[x.id][4]);

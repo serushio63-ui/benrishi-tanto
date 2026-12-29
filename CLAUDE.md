@@ -12,6 +12,7 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 過去問や青本の資料の形と確かめ方 | `js/data.js`（先頭に説明） |
 | 青本（第22版）と審査基準のPDFから資料を作る | `tools/aohon-lines.py` と `tools/docs.py`（使い方は先頭。できた物はリポジトリに入れない） |
 | 記録の保存、日付（朝4時までは前の日） | `js/store.js` |
+| 過去問のPDFから資料を作る（内容別の分け方、解説） | `tools/past.py`（取り出し）と `tools/past-pack.py`（分類の `RULE`、解説の形は先頭）。問題も解説もリポジトリに入れない |
 | 条文と条文問題を作り直す（法改正の時） | `python3 -I tools/laws.py`（e-Govから取る） |
 
 ## 守ること

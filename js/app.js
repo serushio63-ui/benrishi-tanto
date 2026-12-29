@@ -57,7 +57,7 @@ function pickScreen(v) {
   v.append(el('h1', { style: 'font-size:24px' }, '選んで解く'),
     field('出し方', sel([['', 'すべて'], ['weak', '間違えたことのある問題'], ['new', 'まだ解いていない問題']], f.only, set('only'))),
     field('科目', sel([['', 'すべての科目'], ...Object.entries(SUBJECTS).map(([k, s]) => [k, s.name])], f.subject, set('subject', true))));
-  if (f.subject) v.append(field('内容', sel([['', 'すべて'], ...[...topics(f.subject)].map(([k, n]) => [k, `${lawName(k.replace('|', ':'))} ${k.split('|')[1]}（${n}）`])], f.topic, set('topic'))));
+  if (f.subject) v.append(field('内容', sel([['', 'すべて'], ...[...topics(f.subject)].sort((a, b) => b[0].startsWith('past|') - a[0].startsWith('past|')).map(([k, n]) => [k, `${k.startsWith('past|') ? '過去問' : lawName(k.replace('|', ':'))} ${k.split('|')[1]}（${n}）`])], f.topic, set('topic'))));
   const has = new Set(CARDS.map(c => c.kind));
   v.append(field('問題の種類', sel([['', 'すべて'], ...Object.entries(KINDS).filter(([k]) => has.has(k))], f.kind, set('kind'))));
   if (years.length) v.append(field('年度', sel([['', 'すべて'], ...years.map(y => [y, `${y}年`])], f.year, set('year'))));

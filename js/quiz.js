@@ -41,12 +41,12 @@ function show() {
   box.scrollTop = 0;
   function answer(i) {
     document.removeEventListener('visibilitychange', vis);
-    const ok = i === c.answer; run.pending = { c, again, ok, ms: Date.now() - t0 - gone };
-    [...ch.children].forEach((b, k) => { b.disabled = true; if (k === c.answer) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
+    const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, ms: Date.now() - t0 - gone };
+    [...ch.children].forEach((b, k) => { b.disabled = true; if (right(k)) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
     if (!c.tf) stem.replaceChildren(...holes(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];
     after.append(el('div', {}, el('h2.' + (ok ? 'ok' : 'ng'), {}, ok ? '正解' : '不正解'),
-      c.fix && el('p', {}, c.fix), c.tf && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), c.why && el('p.txt', {}, c.why), c.tf && c.fix && el('p.txt', {}, c.src),
+      c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.tf && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), c.why && el('p.txt', {}, c.why), c.tf && c.fix && el('p.txt', {}, c.src),
       el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
     foot.hidden = false;
     foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));

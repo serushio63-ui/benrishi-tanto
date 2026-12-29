@@ -2,7 +2,7 @@
 
    持ちこみの資料（端末にだけ置く）の形:
    { format:'benrishi-pack', id:'tanto-r7', name:'令和7年度 短答', source:'出典',
-     cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0,
+     cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0, also:[1]（正解が2つある時の、もう1つ）,
               why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
      docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }] }  */
 import { SUBJECTS, KINDS } from './config.js';
@@ -42,7 +42,7 @@ export function check(p) {
     if (base.some(b => b.id === c.id) || PACKS.some(o => o.id !== p.id && o.cards?.some(x => x.id === c.id))) bad(at + 'ほかの資料と id が重なっています');
     if (!SUBJECTS[c.subject]) bad(at + 'subject が違います');
     if (!KINDS[c.kind]) bad(at + 'kind が違います');
-    if (typeof c.q !== 'string' || !Array.isArray(c.choices) || c.choices.length < 2 || !Number.isInteger(c.answer) || !(c.answer in c.choices)) bad(at + '問題文・選択肢・答えの形が違います');
+    if (typeof c.q !== 'string' || !Array.isArray(c.choices) || c.choices.length < 2 || !Number.isInteger(c.answer) || !(c.answer in c.choices) || (c.also && !(Array.isArray(c.also) && c.also.every(i => i in c.choices)))) bad(at + '問題文・選択肢・答えの形が違います');
     if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
   });
   (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
