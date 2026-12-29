@@ -1,13 +1,13 @@
 :root{--bg:#f3f6f7;--card:#fff;--ink:#15242b;--sub:#53656d;--line:#d5dee1;--main:#0e5a70;--on:#fff;--soft:#dcebee;
 --ok:#17714f;--oks:#dff1e8;--ng:#b0342b;--ngs:#fae6e3;--warn:#7a5200;--warns:#fbefd3;
---l1:#a9cfd8;--l2:#5a9fb0;--l3:#0e5a70;--mincho:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+--l1:#a9cfd8;--l2:#5a9fb0;--l3:#0e5a70;--read:-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;
 --tab:calc(56px + env(safe-area-inset-bottom))}
 @media(prefers-color-scheme:dark){:root{--bg:#10181d;--card:#19242a;--ink:#e7eef0;--sub:#a3b4bb;--line:#304048;--main:#7cc4d6;--on:#0b1a20;--soft:#22363e;
 --ok:#74d0a6;--oks:#173528;--ng:#f39a90;--ngs:#41211e;--warn:#edc772;--warns:#3a2f15;--l1:#2d515c;--l2:#4d8c9c;--l3:#8ad3e5}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;line-break:strict;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--read);line-break:strict;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p{margin:0;text-wrap:pretty}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
@@ -79,9 +79,9 @@ section>h2{font-size:17px;margin-bottom:10px}
 .q{max-width:680px;margin:0 auto;padding:8px 20px calc(130px + env(safe-area-inset-bottom))}
 .tags{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub)}
 .tags .w{background:var(--warns);color:var(--warn);border-radius:5px;padding:0 7px}
-.stem{font:18px/1.95 var(--mincho);margin:12px 0 20px;white-space:pre-line}
-.lead{font:15px/1.8 var(--mincho);color:var(--sub);margin-top:12px}
-.more{font:15px/1.8 var(--mincho);margin:-8px 0 20px;padding:0;list-style:none}
+.stem{font:18px/1.85 var(--read);margin:12px 0 20px;white-space:pre-line}
+.lead{font:16px/1.8 var(--read);color:var(--sub);margin-top:12px}
+.more{font:16px/1.8 var(--read);margin:-8px 0 20px;padding:0;list-style:none}
 .more li{margin:4px 0}
 .hole{display:inline-block;min-width:4.5em;text-align:center;border-bottom:2px solid var(--main);line-height:1.4}
 .hole.f{color:var(--ok);font-weight:700;border-color:var(--ok)}
@@ -95,20 +95,20 @@ section>h2{font-size:17px;margin-bottom:10px}
 .ch em{font-style:normal;font-weight:700;flex:none}
 .ans{margin-top:22px}
 .ans h2{font-size:22px}.ans h2.ok{color:var(--ok)}.ans h2.ng{color:var(--ng)}
-.ans .txt{font:16px/1.9 var(--mincho);margin:8px 0 14px;white-space:pre-line}
+.ans .txt{font:17px/1.85 var(--read);margin:8px 0 14px;white-space:pre-line}
 .foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
 .foot>div{max-width:640px;margin:0 auto;display:flex;gap:10px}
 .foot .go{flex:1.4}.foot .btn{flex:1;min-height:54px;border-radius:12px}
 
 /* 条文 */
 .law h3{font-size:16px;margin:26px 0 6px}
-.law p,.law li{font:16px/1.9 var(--mincho)}
+.law p,.law li{font:17px/1.85 var(--read)}
 .law p{margin:6px 0}.law ol{list-style:none;margin:0;padding:0}
 .law .d1{padding-left:1em}.law .d2{padding-left:2em}.law .d3{padding-left:3em}
 .law .doc{background:var(--soft);border-radius:10px;padding:4px 14px 8px;margin-top:14px}
 .law .doc summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:15px}
 .law h4{font-size:15px;margin:16px 0 4px}
-.law .warn{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font:14px/1.6 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.law .warn{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font:14px/1.6 var(--read)}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(680px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0008}
 .sh{padding:0 20px calc(28px + env(safe-area-inset-bottom))}
