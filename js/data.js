@@ -1,0 +1,51 @@
+/* 問題・条文・持ちこみの資料をそろえる。
+
+   持ちこみの資料（端末にだけ置く）の形:
+   { format:'benrishi-pack', id:'tanto-r7', name:'令和7年度 短答', source:'出典',
+     cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0,
+              why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
+     docs:[{ ref:'patent:29', title:'青本 第29条', text:'…' }] }  */
+import { SUBJECTS, KINDS } from './config.js';
+import { packs } from './store.js';
+export let CARDS = [], LAWS = [], PACKS = [];
+export const byId = new Map();
+const docs = new Map(), laws = new Map();
+let base = [];
+const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(`${u} を読めませんでした（${r.status}）`); return r.json(); };
+
+export async function init() {
+  [base, LAWS] = await Promise.all([get('data/cards.json'), get('data/laws.json')]);
+  await refresh();
+}
+export async function refresh() {
+  try { PACKS = await packs(); } catch { PACKS = []; }
+  CARDS = [...PACKS.flatMap(p => p.cards || []), ...base];
+  byId.clear(); docs.clear();
+  for (const c of CARDS) { c.refs ||= c.ref ? [c.ref] : []; byId.set(c.id, c); }
+  for (const p of PACKS) for (const d of p.docs || []) docs.set(d.ref, [...(docs.get(d.ref) || []), { ...d, from: p.name }]);
+}
+export const docsOf = ref => docs.get(ref) || [];
+export const law = key => { if (!laws.has(key)) laws.set(key, get(`data/laws/${key}.json`).catch(e => { laws.delete(key); throw e; })); return laws.get(key); };
+export const lawName = ref => LAWS.find(l => l.key === ref.split(':')[0])?.name || '';
+export const artLabel = ref => { const [a, ...b] = ref.split(':')[1].split('_'); return `第${a}条${b.map(x => 'の' + x).join('')}`; };
+
+/* 読み込む前に、形を確かめる。おかしな物は1件も入れない */
+export function check(p) {
+  const bad = m => { throw Error(m); };
+  if (p?.format !== 'benrishi-pack') bad('資料のファイルではありません');
+  if (!p.id || !p.name) bad('資料の id か name がありません');
+  if (!Array.isArray(p.cards || []) || !Array.isArray(p.docs || [])) bad('cards か docs の形が違います');
+  const ids = new Set();
+  (p.cards || []).forEach((c, i) => {
+    const at = `${i + 1}問目：`;
+    if (typeof c.id !== 'string' || ids.has(c.id)) bad(at + 'id が無いか、重なっています'); ids.add(c.id);
+    if (base.some(b => b.id === c.id) || PACKS.some(o => o.id !== p.id && o.cards?.some(x => x.id === c.id))) bad(at + 'ほかの資料と id が重なっています');
+    if (!SUBJECTS[c.subject]) bad(at + 'subject が違います');
+    if (!KINDS[c.kind]) bad(at + 'kind が違います');
+    if (typeof c.q !== 'string' || !Array.isArray(c.choices) || c.choices.length < 2 || !Number.isInteger(c.answer) || !(c.answer in c.choices)) bad(at + '問題文・選択肢・答えの形が違います');
+    if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
+  });
+  (p.docs || []).forEach((d, i) => { if (!okRef(d.ref) || typeof d.text !== 'string') bad(`${i + 1}件目の文書の形が違います`); });
+  return p;
+}
+const okRef = r => typeof r === 'string' && /^[a-z-]+:\d+(_\d+)*$/.test(r) && LAWS.some(l => l.key === r.split(':')[0]);

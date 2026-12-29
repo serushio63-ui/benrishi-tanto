@@ -1,0 +1,77 @@
+/* 問題を解く画面。同じ回の中で、間違えた問題は数問後にもう一度出す */
+import { el, btn, $, toast, hm, pct, sheet, field } from './ui.js';
+import { S, save, today, num, left } from './store.js';
+import { SUBJECTS, KINDS, RETRY_AFTER, TEXTBOOK } from './config.js';
+import { next, WRONG, UNSURE, SURE } from './srs.js';
+import { log } from './plan.js';
+import { lawName, artLabel } from './data.js';
+import { openArticle } from './laws.js';
+
+let run = null, over = () => {};
+export function start(cards, onEnd) {
+  if (!cards.length) return toast('あてはまる問題がありません');
+  over = onEnd; run = { q: cards.map(c => ({ c, again: false })), total: cards.length, done: 0, n: 0, ok: 0, ms: 0, missed: new Map() };
+  document.body.style.overflow = 'hidden'; $('#quiz').hidden = false; show();
+}
+function close() { settle(); $('#quiz').hidden = true; $('#quiz').replaceChildren(); document.body.style.overflow = ''; run = null; over(); }
+/* 答えた分を記録する。閉じた時は、当たりを「迷った」として残す */
+function settle(grade) {
+  const p = run?.pending; if (!p) return; run.pending = null;
+  const g = p.ok ? (grade ?? UNSURE) : WRONG, id = p.c.id, isNew = !S.c[id];
+  log(p.c, p.ok, isNew, p.ms, p.again); run.ms += Math.min(p.ms, 180000);
+  if (!p.again) { S.c[id] = next(S.c[id], g, num(today()), left()); run.n++; if (p.ok) run.ok++; }
+  if (p.ok) run.done++; else { run.missed.set(id, p.c); run.q.splice(Math.min(RETRY_AFTER, run.q.length), 0, { c: p.c, again: true }); }
+  if (!save()) toast('端末の空きが足りず、記録を保存できませんでした。設定から書き出してください');
+}
+const holes = (t, fill) => t.split('［　　］').flatMap((x, i) => i ? [el('span.hole' + (fill ? '.f' : ''), {}, fill || '\u3000'), x] : [x]);
+
+function show() {
+  const it = run.q.shift(); if (!it) return finish();
+  const { c, again } = it, box = $('#quiz'), t0 = Date.now(); let gone = 0, off = 0;
+  const vis = () => { if (document.hidden) off = Date.now(); else if (off) { gone += Date.now() - off; off = 0; } };
+  document.addEventListener('visibilitychange', vis);
+  const stem = el('p.stem', {}, holes(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
+  const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, x)], () => answer(i), 'c', c.tf ? { 'aria-label': i ? '誤り' : '正しい' } : {})));
+  const ref = c.refs[0];
+  box.replaceChildren(
+    el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
+    el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, KINDS[c.kind]), c.year && el('span.num', {}, `${c.year}年 第${c.no}問`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
+      again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
+      c.lead && el('p.lead', {}, c.lead), c.tf && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, after), foot);
+  box.scrollTop = 0;
+  function answer(i) {
+    document.removeEventListener('visibilitychange', vis);
+    const ok = i === c.answer; run.pending = { c, again, ok, ms: Date.now() - t0 - gone };
+    [...ch.children].forEach((b, k) => { b.disabled = true; if (k === c.answer) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
+    if (!c.tf) stem.replaceChildren(...holes(c.q, c.choices[c.answer]));
+    const memo = S.m[c.id];
+    after.append(el('div', {}, el('h2.' + (ok ? 'ok' : 'ng'), {}, ok ? '正解' : '不正解'),
+      c.fix && el('p', {}, c.fix), c.tf && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), c.why && el('p.txt', {}, c.why), c.tf && c.fix && el('p.txt', {}, c.src),
+      el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
+    foot.hidden = false;
+    foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));
+    foot.querySelector('.go').focus({ preventScroll: true });
+    after.scrollIntoView({ block: 'nearest' });
+  }
+}
+function go(g) { if (!run?.pending) return; settle(g); show(); }
+function note(c) {
+  const m = S.m[c.id] || { t: '', loc: '' };
+  const loc = el('input', { value: m.loc, placeholder: '例：短答過去問解説講座 特許 p.120' }), t = el('textarea', { rows: 5, value: m.t });
+  sheet('メモと教材', field('アガルートの教材の場所', loc), el('a.btn', { href: TEXTBOOK, target: '_blank', rel: 'noopener', style: 'display:inline-block;margin-top:10px;text-decoration:none' }, 'デジタルブックを開く'), field('自分のメモ', t),
+    btn('保存する', () => { if (loc.value.trim() || t.value.trim()) S.m[c.id] = { t: t.value, loc: loc.value.trim() }; else delete S.m[c.id]; toast(save() ? 'メモを保存しました' : '保存できませんでした'); $('#sheet').close(); }, 'go', { style: 'margin-top:18px' }));
+}
+function finish() {
+  const r = run, tom = Object.values(S.c).filter(x => x[0] <= num(today()) + 1).length;
+  $('#quiz').replaceChildren(el('div.q', { style: 'padding-top:calc(48px + env(safe-area-inset-top))' },
+    el('h1', { style: 'font-size:28px' }, `${r.total}問、終わりました`),
+    el('div.facts', {}, el('div', {}, el('b.num', {}, `${pct(r.ok, r.n)}%`), el('span', {}, '初回の正答率')), el('div', {}, el('b.num', {}, hm(r.ms)), el('span', {}, '解いた時間')), el('div', {}, el('b.num', {}, `${tom}問`), el('span', {}, '明日までの復習'))),
+    r.missed.size ? el('section', {}, el('h2', {}, `間違えた${r.missed.size}問（明日また出ます）`), el('ul.list', {}, [...r.missed.values()].map(c => el('li', {}, btn([el('span', {}, c.kind === 'cap' ? `${lawName(c.refs[0])} ${artLabel(c.refs[0])}　${c.src}` : (c.src || c.q).slice(0, 70)), el('small', {}, SUBJECTS[c.subject].name)], () => c.refs[0] && openArticle(c.refs[0]), 'item')))))
+      : el('p', { style: 'margin-top:24px' }, '全問、初回で正解です。'),
+    btn('ホームへ', close, 'go', { style: 'margin-top:28px' })));
+  $('#quiz').scrollTop = 0;
+}
+export const key = e => {
+  if (!run || $('#sheet').open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const n = +e.key; if (n >= 1 && n <= 5) $('#quiz').querySelectorAll('.ch button:not(:disabled)')[n - 1]?.click();
+};
