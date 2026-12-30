@@ -28,27 +28,32 @@ const put = (title, body) => {
 };
 /* 小窓を指ではらう。下へ：閉じる（一番上を読んでいる時。題と下のボタンの所からは、いつでも）。横へ：条文・青本などを切り替える。
    iPhoneは最初の動きで止めないとスクロールが始まってしまうので、向きは最初の1回で決める */
+/* 閉じるまでの遊び（px）。SLACK までは動かさない。FAR まで下げて離すと閉じる（下のボタンの所からは、画面の端が近いので BAR）。
+   すばやくはらう時も QUICK は要る。スクロールが止まった直後（REST ミリ秒）は、続けて読んでいるとみて閉じない */
+const SLACK = 24, FAR = 150, BAR = 48, QUICK = 90, REST = 350;
 let pulls;
 function pull(d) {
-  if (pulls) return; pulls = true; let s = null;
-  const over = () => { d.style.transform = ''; s = null; };
+  if (pulls) return; pulls = true; let s = null, moved = -REST;
+  const over = () => { d.style.transform = ''; d.classList.remove('let'); s = null; };
+  const enough = ms => s.way === 'down' && s.dy > Math.abs(s.dx) * 1.5 && (s.dy > (s.bar ? BAR : FAR) || (s.dy > QUICK && s.dy / ms > .8));
+  d.addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
   d.addEventListener('touchstart', e => {
     const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea')) return over();
-    s = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, at: e.timeStamp, bar: !!e.target.closest('.shb'), any: !!e.target.closest('.shh,.shb'), way: '' };
+    s = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, at: e.timeStamp, calm: performance.now() - moved > REST, bar: !!e.target.closest('.shb'), any: !!e.target.closest('.shh,.shb'), way: '' };
   }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (!s) return; if (e.touches.length > 1) return over();
     s.dx = e.touches[0].clientX - s.x; s.dy = e.touches[0].clientY - s.y;
     if (!s.way) {
       if (!s.dx && !s.dy) return;
-      s.way = Math.abs(s.dx) > Math.abs(s.dy) ? (d.querySelector('.seg') && s.x > 24 ? 'side' : 'none') : s.dy > 0 && (s.any || d.scrollTop <= 0) && !d.querySelector('textarea') ? 'down' : 'none';
+      s.way = Math.abs(s.dx) > Math.abs(s.dy) ? (d.querySelector('.seg') && s.x > 24 ? 'side' : 'none') : s.dy > 0 && (s.any || (d.scrollTop <= 0 && s.calm)) && !d.querySelector('textarea') ? 'down' : 'none';
     }
     if (s.way === 'none') return; if (e.cancelable) e.preventDefault();
-    if (s.way === 'down') d.style.transform = `translateY(${Math.max(0, s.dy)}px)`;
+    if (s.way === 'down') { d.style.transform = `translateY(${Math.max(0, s.dy - SLACK) * .7}px)`; d.classList.toggle('let', enough(Infinity)); }
   }, { passive: false });
   d.addEventListener('touchend', e => {
-    if (!s) return; const { way, dx, dy, at, bar } = s, ms = e.timeStamp - at; over();
-    if (way === 'down' && (dy > (bar ? 24 : 70) || (dy > 24 && dy / ms > .4))) d.close();
+    if (!s) return; const { way, dx, dy } = s, shut = enough(e.timeStamp - s.at); over();
+    if (shut) d.close();
     if (way === 'side' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { const b = [...d.querySelectorAll('.seg button')], n = b[b.findIndex(x => x.getAttribute('aria-pressed') === 'true') + (dx < 0 ? 1 : -1)]; n?.click(); }
   });
   d.addEventListener('touchcancel', over);
