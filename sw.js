@@ -1,5 +1,5 @@
 /* tools/build.mjs が作る。手で直さない */
-const V = 'benrishi-bee1142fad13';
+const V = 'benrishi-f719bd5fb2da';
 const FILES = [
  "./",
  "index.html",
@@ -21,6 +21,7 @@ const FILES = [
  "js/srs.js",
  "js/store.js",
  "js/ui.js",
+ "js/words.js",
  "data/cards.json",
  "data/laws.json",
  "data/laws/attorney.json",
@@ -34,7 +35,7 @@ const FILES = [
  "data/laws/ucpa.json",
  "data/laws/utility.json"
 ];
-/* 新しい版は、全部そろってから次に開いた時に入れ替わる（新旧のファイルが混ざらない） */
-addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
+/* 新しい版は、全部そろってから入れ替わる（js は開いた時に全部読み終わっているので、新旧は混ざらない）。読み直しは js/app.js */
+addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('benrishi-') && x !== V).map(x => caches.delete(x)))).then(() => clients.claim())));
 addEventListener('fetch', e => { if (e.request.method === 'GET' && new URL(e.request.url).origin === location.origin) e.respondWith(caches.open(V).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request))); });

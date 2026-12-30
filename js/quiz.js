@@ -1,5 +1,6 @@
 /* 問題を解く画面。同じ回の中で、間違えた問題は数問後にもう一度出す */
 import { el, btn, $, toast, paras, hm, pct, sheet, field, whys } from './ui.js';
+import { words } from './words.js';
 import { S, save, today, num, left } from './store.js';
 import { SUBJECTS, KINDS, RETRY_AFTER, TEXTBOOK } from './config.js';
 import { next, WRONG, UNSURE, SURE } from './srs.js';
@@ -26,26 +27,27 @@ function settle(grade) {
   if (!save()) toast('端末の空きが足りず、記録を保存できませんでした。設定から書き出してください');
 }
 const holes = (t, fill) => t.split('［　　］').flatMap((x, i) => i ? [el('span.hole' + (fill ? '.f' : ''), {}, fill || '\u3000'), x] : [x]);
+const cut = (t, f) => words(holes(t, f));
 
 function show() {
   const it = run.q.shift(); if (!it) return finish();
   const { c, again } = it, box = $('#quiz'), t0 = Date.now(); let gone = 0, off = 0;
   const vis = () => { if (document.hidden) off = Date.now(); else if (off) { gone += Date.now() - off; off = 0; } };
   document.addEventListener('visibilitychange', vis);
-  const stem = el('p.stem', {}, holes(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
-  const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, x)], () => answer(i), 'c', c.tf ? { 'aria-label': c.of ? x : i ? '誤り' : '正しい' } : {})));
+  const stem = el('p.stem', {}, cut(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
+  const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, words(x))], () => answer(i), 'c', c.tf ? { 'aria-label': c.of ? x : i ? '誤り' : '正しい' } : {})));
   const ref = c.refs[0];
   box.replaceChildren(
     el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
     el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, KINDS[c.kind]), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
       again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
-      c.lead && el('p.lead', {}, c.lead), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, after), foot);
+      c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, after), foot);
   box.scrollTop = 0;
   function answer(i) {
     document.removeEventListener('visibilitychange', vis);
     const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, ms: Date.now() - t0 - gone };
     [...ch.children].forEach((b, k) => { b.disabled = true; if (right(k)) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
-    if (!c.tf) stem.replaceChildren(...holes(c.q, c.choices[c.answer]));
+    if (!c.tf) stem.replaceChildren(...cut(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];
     after.append(el('div', {}, el('h2.' + (ok ? 'ok' : 'ng'), {}, ok ? '正解' : '不正解'),
       c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),

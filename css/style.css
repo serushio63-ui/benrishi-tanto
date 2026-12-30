@@ -123,8 +123,12 @@ section>h2{font-size:17px;margin-bottom:10px}
 .foot>div{max-width:640px;margin:0 auto;display:flex;gap:10px}
 .foot .go{flex:1.4}.foot .btn{flex:1;min-height:54px;border-radius:12px}
 
+/* 言葉の途中で折らない（js/words.js） */
+.kire :is(.law p,.law li,.txt p,.stem,.lead,.opts span,.ch:not(.tf) span){word-break:keep-all}
+
 /* 条文 */
-.law h3{font-size:16px;margin:26px 0 6px}
+.say h3{font-size:16px;margin:0 0 4px;color:var(--main)}.say{margin-top:18px}
+.law h3:not(.say h3){font-size:16px;margin:26px 0 6px}
 /* 行の間は詰め、項・号・段落の間を空ける。番号は左に出して、折り返しの頭をそろえる */
 .law p,.law li{font:var(--fs,17px)/1.6 var(--read)}
 .law .sub{font-size:14px}
@@ -142,7 +146,7 @@ section>h2{font-size:17px;margin-bottom:10px}
 .law .doc summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:15px}
 .law h4{font-size:15px;margin:16px 0 4px}
 .law .warn{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font:14px/1.6 var(--read)}
-dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(680px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
+dialog{touch-action:pan-y;border:0;padding:0;background:var(--card);color:var(--ink);width:min(680px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog:has(.seg){height:86dvh}
 dialog::backdrop{background:#0008}
 .sh{padding:0 20px;min-height:100%;display:flex;flex-direction:column}

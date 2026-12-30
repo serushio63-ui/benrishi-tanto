@@ -2,6 +2,7 @@
 import { el, btn, sel, deep, swap, toast } from './ui.js';
 import { S, save } from './store.js';
 import { links } from './links.js';
+import { words } from './words.js';
 import { pastOf, item } from './past.js';
 import { tools, starOf } from './notes.js';
 import { law, lawName, artLabel, docsOf, LAWS, PACKS } from './data.js';
@@ -12,17 +13,23 @@ const size = () => Math.min(SIZES.length - 1, Math.max(0, S.set.size | 0));
 export const applySize = () => document.documentElement.style.setProperty('--fs', SIZES[size()][1] + 'px');
 export const sizeBtn = () => btn(`文字 ${SIZES[size()][0]}`, e => { S.set.size = (size() + 1) % SIZES.length; save(); applySize(); e.currentTarget.textContent = `文字 ${SIZES[size()][0]}`; }, 'btn', { 'aria-label': '文字の大きさを変える' });
 
-const linked = (text, o) => links(text, o).map(x => x.ref ? el('a.ref', { href: '#', onclick: e => { e.preventDefault(); openArticle(x.ref); } }, x.t) : x);
+const linked = (text, o, head = '') => words(head, links(text, o).map(x => x.ref ? el('a.ref', { href: '#', onclick: e => { e.preventDefault(); openArticle(x.ref); } }, x.t) : x));
 export function articleBody(l, a) {
   const o = { own: l.key, self: a.n, order: l.articles.map(x => x.n), st: {} };
-  return el('div.law', { id: `a-${a.n}` }, a.p.map(([n, ss, its]) => [el(n ? 'p.k' : 'p', {}, n ? n + '　' : '', linked(ss.join(''), o)), its.length ? el('ol', {}, its.map(([d, t, x]) => el(`li.d${Math.min(d, 3)}`, {}, `${t}　`, linked(x, o)))) : null]));
+  return el('div.law', { id: `a-${a.n}` }, a.p.map(([n, ss, its]) => [el(n ? 'p.k' : 'p', {}, linked(ss.join(''), o, n ? n + '　' : '')), its.length ? el('ol', {}, its.map(([d, t, x]) => el(`li.d${Math.min(d, 3)}`, {}, linked(x, o, `${t}　`)))) : null]));
 }
 const docBody = (d, order) => { const r = d.ref || d.refs?.[0], [own, self] = r ? r.split(':') : []; return [d.note && el('p.warn', {}, d.note), lines(own ? links(d.text, { own, self, order, book: true }) : [d.text])]; };
 /* リンクを付けた文を、行ごとに分ける */
 function lines(parts) {
   const out = [[]];
   for (const x of parts) { if (x.ref) { out.at(-1).push(el('a.ref', { href: '#', onclick: e => { e.preventDefault(); openArticle(x.ref); } }, x.t)); continue; } x.split('\n').forEach((s, i) => { if (i) out.push([]); if (s) out.at(-1).push(s); }); }
-  return out.filter(a => a.length).map(a => el(a.length === 1 && /^〔.{1,30}$/.test(a[0]) ? 'h4' : 'p', {}, a));
+  return out.filter(a => a.length).map(a => el(a.length === 1 && /^〔.{1,30}$/.test(a[0]) ? 'h4' : 'p', {}, words(a)));
+}
+/* 青本の〔字句の解釈〕だけを取り出す → [言葉, 説明]。説明が2段落以上なら改行でつなぐ */
+export function terms(text) {
+  const out = []; let on = false;
+  for (const l of text.split('\n')) { if (l.startsWith('〔')) { on = l.startsWith('〔字句の解釈〕'); continue; } if (!on || !l.trim()) continue; const m = l.match(/^\s*[0-9０-９]*\s*〈(.+?)〉(.*)$/); if (m) out.push([m[1], m[2]]); else if (out.length) out.at(-1)[1] += '\n' + l; else out.push(['', l]); }
+  return out;
 }
 const orderOf = async ref => { try { return (await law(ref.split(':')[0])).articles.map(a => a.n); } catch { return undefined; } };
 async function openDoc(d) {
@@ -40,13 +47,18 @@ export async function openArticle(ref, show = deep) {
   const groups = new Map(); if (BOOK.includes(key)) groups.set('青本', []);
   for (const d of docsOf(ref)) { const k = d.title.split(/[\s　]/)[0]; groups.set(k, [...(groups.get(k) || []), d]); }
   const { hit, near } = pastOf(ref), body = el('div'), tabs = { 条文: () => [articleBody(l, a), el('p.sub', { style: 'margin-top:18px' }, `e-Gov法令検索（${l.asof} 施行時点）を加工`)] };
-  for (const [k, ds] of groups) tabs[k] = () => ds.length ? el('div.law', {}, ds.length === 1 ? [el('p.sub', {}, ds[0].title), docBody(ds[0], order)] : ds.map(d => el('details.doc', {}, el('summary', {}, d.title), docBody(d, order))))
+  const says = (groups.get('青本') || []).flatMap(d => terms(d.text).map(t => [...t, d]));
+  for (const [k, ds] of groups) {
+    tabs[k] = () => ds.length ? el('div.law', {}, ds.length === 1 ? [el('p.sub', {}, ds[0].title), docBody(ds[0], order)] : ds.map(d => el('details.doc', {}, el('summary', {}, d.title), docBody(d, order))))
     : el('p.sub', {}, PACKS.some(p => p.docs?.some(d => d.title.startsWith(k))) ? `${k}に、この条だけの解説はありません。` : `${k}の資料がまだ入っていません。「今日」の右上の「設定」→「資料を読み込む」で、${k}のファイル（aohon22.json）を選んでください。`);
+    if (k === '青本' && says.length) tabs.語句 = () => el('div.law', {}, el('p.sub', {}, '青本の〔字句の解釈〕から'), [...new Set(says.map(x => x[2].note).filter(Boolean))].map(n => el('p.warn', {}, n)), says.map(([w, t]) => el('section.say', {}, w && el('h3', {}, w), lines(links(t, { own: key, self: n, order, book: true })))));
+  }
   tabs[`過去問 ${hit.length || ''}`.trim()] = () => hit.length ? [el('h3.h', {}, 'この条文が根拠の問題'), el('ul.list', {}, hit.map(c => el('li', {}, item(c)))),
     near.length > 0 && el('details.near', {}, el('summary', {}, `同じテーマのほかの年度（${near.length}問）`), el('p.sub', {}, '解説がまだ無い年度です。この条文が問われているとは限りません。'), el('ul.list', {}, near.map(c => el('li', {}, item(c)))))]
     : el('p.sub', {}, PACKS.some(p => p.cards?.some(c => c.kind === 'past')) ? 'この条文を根拠にした過去問は、解説のある年度には見当たりません。' : '過去問の資料がまだ入っていません。「設定」→「資料を読み込む」で kakomon.json を選んでください。');
   const seg = el('div.seg', { role: 'group', 'aria-label': '見る物' }, Object.keys(tabs).map((k, j) => btn(k, e => pick(e.currentTarget, k), 'sg', { 'aria-pressed': String(!j) })));
-  function pick(b, k) { for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b)); body.replaceChildren(...[tabs[k]()].flat(9).filter(Boolean)); }
+  let cur = '条文'; const pos = {};                          // 切り替えても、それぞれ読んでいた所に戻る
+  function pick(b, k) { const d = document.querySelector('#sheet'); if (k === cur) return; pos[cur] = d.scrollTop; for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b)); body.replaceChildren(...[tabs[k]()].flat(9).filter(Boolean)); cur = k; d.scrollTop = pos[k] || 0; }
   body.append(...tabs.条文());
   const { star, pen, memo } = tools(ref);
   const go = (j, t) => l.articles[j] ? btn(t, () => openArticle(`${key}:${l.articles[j].n}`, swap)) : null;

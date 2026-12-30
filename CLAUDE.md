@@ -14,6 +14,9 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 過去問を肢ごとの○×に分ける | `js/limbs.js`（解説の○×から作る。選び方は `js/plan.js` の `pickLimbs`） |
 | ノート（間違えた問題、条文の印とメモ） | `js/notes.js`。印とメモは記録の `a` |
 | 小窓の重なりと「戻る」、下に固定したボタン、下へはらって閉じる | `js/ui.js` の `deep`・`swap`・`hold`・`put`・`pull`（片手で使えるように、閉じる・戻るは下に置く。利用者の希望） |
+| 行を折る所（言葉の途中で折らない） | `js/words.js`（本文を足す時は `words()` を通し、css の `.kire` に足す。`text-wrap:pretty` は使わない） |
+| 青本の〔字句の解釈〕を「語句」に出す | `js/laws.js` の `terms` |
+| 新しい版への入れ替え | `js/app.js` の末尾と `tools/build.mjs` |
 | 条文の行間、項と号の間 | `css/style.css` の「条文」 |
 | 過去問や青本の資料の形と確かめ方 | `js/data.js`（先頭に説明） |
 | 青本（第22版）と審査基準のPDFから資料を作る | `tools/aohon-lines.py` と `tools/docs.py`（使い方は先頭。できた物はリポジトリに入れない） |

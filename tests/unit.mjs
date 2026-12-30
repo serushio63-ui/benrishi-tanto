@@ -33,6 +33,12 @@ const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: [
 const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
 assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
 assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
+/* 折る所：句読点や閉じかっこの前、言葉や条番号の途中では折らない */
+import { cuts } from '../js/words.js';
+{ const cut = t => { const c = [...cuts(t)].sort((a, b) => a - b); return [0, ...c].map((x, i) => t.slice(x, c[i])); };
+  const a = cut('この法律は、発明の保護及び利用を図ることにより、発明を奨励し'); assert(a.length > 5 && a.every(x => !/^[、。を]/.test(x)), a.join('|'));
+  assert(cut('頒布された刊行物に記載された発明').some(x => x.startsWith('刊行物'))); assert(cut('特許法第二十九条第一項の規定（以下「甲」という。）').every(x => !/^[）」。条項]/.test(x) && !/[（「第]$/.test(x)));
+  for (const l of Object.values(JSON.parse(read('data/laws/patent.json')).articles.slice(0, 60))) for (const p of l.p) { const t = p[1].join(''); assert.equal(cut(t).join(''), t); } }
 /* 本の解説：肢ごとに並べる。Point の行は前の肢につく */
 { const s = split({ ...pq, book: { title: '本 1ページ', why: 'ｲﾛﾊﾆﾎ'.split('').map((k, i) => `(${k}) ${i === 1 ? '×' : '○'}　1条\n文\n【Point】\n要点${k}`).join('\n') } }); assert.equal(s[1].book.why, '×　1条\n文\n【Point】\n要点ﾛ'); assert.equal(s[1].why, '理由'); assert.equal(split(pq)[0].book, undefined); }
 /* 問題が条文どおりか、条文の側から突き合わせる */

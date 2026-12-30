@@ -1,4 +1,5 @@
 /* 部品。文字は必ず textContent で入れる */
+import { words } from './words.js';
 export const $ = s => document.querySelector(s);
 export function el(tag, a = {}, ...kids) {
   const [t, ...cls] = tag.split('.'), e = document.createElement(t || 'div');
@@ -25,19 +26,32 @@ const put = (title, body) => {
   if (!d.open) d.showModal(); d.scrollTop = 0;
   d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => { past = []; };
 };
-/* 一番上まで読み戻した所から下へはらうと、小窓が閉じる */
+/* 小窓を指ではらう。下へ：閉じる（一番上を読んでいる時。題と下のボタンの所からは、いつでも）。横へ：条文・青本などを切り替える。
+   iPhoneは最初の動きで止めないとスクロールが始まってしまうので、向きは最初の1回で決める */
 let pulls;
 function pull(d) {
-  if (pulls) return; pulls = true; let x0, y0, y = 0, on = false;
-  const end = ok => { d.style.transform = ''; if (on && ok && y > 90) d.close(); on = false; y0 = undefined; y = 0; };
-  d.addEventListener('touchstart', e => { y0 = undefined; if (e.touches.length === 1 && d.scrollTop <= 0 && !e.target.closest('input,select') && !d.querySelector('textarea')) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  if (pulls) return; pulls = true; let s = null;
+  const over = () => { d.style.transform = ''; s = null; };
+  d.addEventListener('touchstart', e => {
+    const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea')) return over();
+    s = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, at: e.timeStamp, bar: !!e.target.closest('.shb'), any: !!e.target.closest('.shh,.shb'), way: '' };
+  }, { passive: true });
   d.addEventListener('touchmove', e => {
-    if (y0 === undefined) return; if (e.touches.length > 1) return end(false);
-    y = e.touches[0].clientY - y0; const x = Math.abs(e.touches[0].clientX - x0);
-    if (!on) { if (Math.max(Math.abs(y), x) < 6) return; if (y <= x) { y0 = undefined; return; } on = true; }
-    e.preventDefault(); d.style.transform = `translateY(${Math.max(0, y)}px)`;
+    if (!s) return; if (e.touches.length > 1) return over();
+    s.dx = e.touches[0].clientX - s.x; s.dy = e.touches[0].clientY - s.y;
+    if (!s.way) {
+      if (!s.dx && !s.dy) return;
+      s.way = Math.abs(s.dx) > Math.abs(s.dy) ? (d.querySelector('.seg') && s.x > 24 ? 'side' : 'none') : s.dy > 0 && (s.any || d.scrollTop <= 0) && !d.querySelector('textarea') ? 'down' : 'none';
+    }
+    if (s.way === 'none') return; if (e.cancelable) e.preventDefault();
+    if (s.way === 'down') d.style.transform = `translateY(${Math.max(0, s.dy)}px)`;
   }, { passive: false });
-  d.addEventListener('touchend', () => end(true)); d.addEventListener('touchcancel', () => end(false));
+  d.addEventListener('touchend', e => {
+    if (!s) return; const { way, dx, dy, at, bar } = s, ms = e.timeStamp - at; over();
+    if (way === 'down' && (dy > (bar ? 24 : 70) || (dy > 24 && dy / ms > .4))) d.close();
+    if (way === 'side' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { const b = [...d.querySelectorAll('.seg button')], n = b[b.findIndex(x => x.getAttribute('aria-pressed') === 'true') + (dx < 0 ? 1 : -1)]; n?.click(); }
+  });
+  d.addEventListener('touchcancel', over);
 }
 function back() { const d = $('#sheet'), [n, y] = past.pop(); d.replaceChildren(n); d.scrollTop = y; }
 export function sheet(title, ...body) { past = []; put(title, body); }
@@ -48,7 +62,7 @@ export const swap = (title, ...body) => put(title, body);
 export function hold() { const d = $('#sheet'), n = d.firstChild, y = d.scrollTop, p = past; d.onclose = null; d.close(); past = [];
   return () => { put('', []); past = p; d.replaceChildren(n); d.scrollTop = y; }; }
 let tm; export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => e.classList.remove('on'), 3200); }
-export const paras = t => el('div.txt', {}, t.split('\n').filter(Boolean).map(x => el(x === '【Point】' ? 'p.pt' : 'p', {}, x === '【Point】' ? 'Point' : x)));
+export const paras = t => el('div.txt', {}, t.split('\n').filter(Boolean).map(x => x === '【Point】' ? el('p.pt', {}, 'Point') : el('p', {}, words(x))));
 /* 解説。本から起こした物には本の場所を添え、別に解説がある時は、たたんで並べる */
 export const whys = c => [c.why && paras(c.why), c.from && el('p.sub', {}, `本の解説：${c.from}`), c.book && el('details.reveal', {}, el('summary', {}, `本の解説（${c.book.title}）`), paras(c.book.why))];
 export const hm = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + '分' : ''}`; };

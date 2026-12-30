@@ -144,4 +144,10 @@ document.addEventListener('studied', () => { if (tab !== 'law') draw(tab, true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && drawn && drawn !== today() && $('#quiz').hidden && !$('#sheet').open) draw(); });
 try { await init(); draw(); navigator.storage?.persist?.(); }
 catch (e) { $('#view').replaceChildren(el('h1', { style: 'font-size:22px' }, '開けませんでした'), el('p', {}, e.message), btn('もう一度', () => location.reload(), 'go', { style: 'margin-top:16px' })); }
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* 新しい版：裏でひとそろい集まったら入れ替わる。何も開いていなければ、その場で読み直す。解いている間や小窓が開いている間は、次に開いた時 */
+if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
+  const swap = () => { if (fresh && !$('#sheet').open && $('#quiz').hidden) location.reload(); };
+  sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) swap(); else r.update().catch(() => {}); })).catch(() => {});
+}
