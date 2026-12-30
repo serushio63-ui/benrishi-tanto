@@ -35,7 +35,7 @@ export function openPast(c) {
   const right = [c.answer, ...(c.also || [])], ans = el('details.reveal', {}, el('summary', {}, '答えと解説を見る'),
     el('p', {}, el('b', {}, `正解は${right.map(k => k + 1).join('と')}`)), whys(c),
     el('div.row', {}, c.refs.map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
-  deep(pastName(c), el('div.tags', {}, el('span', {}, c.topic), el('span', {}, SAY[mark(c)]), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
+  deep(pastName(c), el('div.tags', {}, el('span', {}, c.topic), el('span', {}, SAY[mark(c)]), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.rev && el('span', {}, '改題（今の法律に合わせた形）'), c.check && el('span.w', {}, '解説は要確認')),
     c.lead && el('p.lead', {}, words(c.lead)), el('p.stem', {}, words(c.q)), el('ol.opts', {}, c.choices.map((x, i) => el('li', {}, el('em.num', {}, `${i + 1}`), el('span', {}, words(x))))),
     !running() && [btn('この問題を解く', () => go([c]), 'go', { style: 'margin:18px 0 8px' }), limbs.length > 0 && btn('肢ごとの○×で解く（5問）', () => go(limbs), 'btn', { style: 'width:100%' })], ans);
 }

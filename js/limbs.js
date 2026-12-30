@@ -34,6 +34,6 @@ export function split(c) {
   const q0 = lead.join('\n').trim(), q = ASK.test(q0) ? q0.replace(ASK, '次の記述は正しいか。') : q0 + '\nこの肢が当てはまるなら○、当てはまらないなら×。';
   return why.map(([k, a, t], i) => {
     const near = c.refs.filter(r => { const [n, ...b] = r.split(':')[1].split('_'); return new RegExp(`(^|[^0-9])${n}条${b.map(x => 'の' + x).join('')}(?!の[0-9])`).test(t); });
-    return { id: `${c.id}#${k}`, of: c.id, limb: k, kind: 'limb', tf: true, subject: c.subject, topic: c.topic, year: c.year, no: c.no, lead: q, q: text[i].trim(), choices: ['○', '×'], answer: a === '○' ? 0 : 1, why: t, refs: near.length ? near : c.refs, check: c.check, bare: !known || undefined, stale: c.stale, from: c.from, book: bk[i]?.[0] === k ? { title: c.book.title, why: `${bk[i][1]}　${bk[i][2]}` } : undefined };
+    return { id: `${c.id}#${k}`, of: c.id, limb: k, kind: 'limb', tf: true, subject: c.subject, topic: c.topic, year: c.year, no: c.no, lead: q, q: text[i].trim(), choices: ['○', '×'], answer: a === '○' ? 0 : 1, why: t, refs: near.length ? near : c.refs, check: c.check, bare: !known || undefined, stale: c.stale, rev: c.rev, from: c.from, book: bk[i]?.[0] === k ? { title: c.book.title, why: `${bk[i][1]}　${bk[i][2]}` } : undefined };
   });
 }

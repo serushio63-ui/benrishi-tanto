@@ -27,6 +27,7 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 資料をまとめて読み込む（フォルダごと、前と同じ物は飛ばす） | `js/data.js` の `takeAll`。ボタンと結果は `js/app.js` の `settings` |
 | 青本（第22版）と審査基準のPDFから資料を作る | `tools/aohon-lines.py` と `tools/docs.py`（使い方は先頭。できた物はリポジトリに入れない） |
 | 手持ちの本の解説を過去問につなぐ | `tools/book.py`（書き起こしの形は先頭）→ 資料の `books`。つなぐ所は `js/data.js` の `refresh`、見せる所は `js/ui.js` の `whys` |
+| 本を見開きで撮った画像（OCRの結果）を書き起こしの形にする | `tools/ocr-book.py`（本の割り付けの決まりは先頭）→ `tools/book.py`。公式の正答と○×の数が合わない問題は入れない |
 | 大きいPDFを分けるページ | `split.html`（アプリとは別。`vendor/pdf-lib.min.js` を使う） |
 | 記録の保存、日付（朝4時までは前の日） | `js/store.js` |
 | 過去問のPDFから資料を作る（内容別の分け方、解説） | `tools/past.py`（取り出し）と `tools/past-pack.py`（分類の `RULE`、解説の形は先頭）。問題も解説もリポジトリに入れない |

@@ -43,7 +43,7 @@ function show() {
   box.replaceChildren(
     el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
     el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, c.kind === 'past' || c.of ? KINDS[c.kind] : `基本問題（${KINDS[c.kind]}）`), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
-      again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認'), c.bare && el('span.w', {}, '解説はまだ')),
+      again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.rev && el('span', {}, '改題（今の法律に合わせた形）'), c.check && el('span.w', {}, '解説は要確認'), c.bare && el('span.w', {}, '解説はまだ')),
       c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, dk, after), foot);
   box.scrollTop = 0;
   function answer(i) {

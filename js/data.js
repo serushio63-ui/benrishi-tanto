@@ -6,6 +6,7 @@
               why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
      docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }],
      books:[{ of:'past.2025.tokujitsu.1'（どの過去問か）, title:'上巻 1〜3ページ', why:'1 ×　…'（肢ごと）, refs }] }
+   books に q・choices・answer もあれば、本が法改正に合わせて直した問題（改題）として入れ替え、印（rev）を付ける。
    books は手持ちの本の解説。まだ解説の無い過去問では解説の代わりに、ある過去問では並べて見せる */
 import { SUBJECTS, KINDS } from './config.js';
 import { packs, putPack } from './store.js';
@@ -26,6 +27,7 @@ export async function refresh() {
   byId.clear(); docs.clear();
   for (const c of CARDS) { c.refs ||= c.ref ? [c.ref] : []; byId.set(c.id, c); }
   for (const p of PACKS) for (const b of p.books || []) { const c = byId.get(b.of); if (!c) continue;
+    if (b.q) { Object.assign(c, { q: b.q, choices: b.choices, answer: b.answer, why: '', rev: true, stale: false, check: false, refs: b.refs || [] }); delete c.also; }
     if (NOWHY.test(c.why || '')) { c.why = b.why; c.from = b.title; } else c.book = b;
     if (!c.refs.length) c.refs = b.refs || []; }
   LIMBS = CARDS.filter(c => c.kind === 'past' && c.year).flatMap(split); for (const c of LIMBS) byId.set(c.id, c);
@@ -53,7 +55,7 @@ export function check(p) {
     if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
   });
   (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
-  (p.books || []).forEach((b, i) => { if (typeof b?.of !== 'string' || typeof b.title !== 'string' || typeof b.why !== 'string' || (b.refs && !(Array.isArray(b.refs) && b.refs.every(okRef)))) bad(`${i + 1}件目の本の解説の形が違います`); });
+  (p.books || []).forEach((b, i) => { if (typeof b?.of !== 'string' || typeof b.title !== 'string' || typeof b.why !== 'string' || (b.q !== undefined && !(typeof b.q === 'string' && Array.isArray(b.choices) && b.choices.length === 5 && b.answer in b.choices)) || (b.refs && !(Array.isArray(b.refs) && b.refs.every(okRef)))) bad(`${i + 1}件目の本の解説の形が違います`); });
   return p;
 }
 /* まとめて読み込む（フォルダごとでも、何枚か選んでも）。同じ id の資料は入れ替え、前と同じ中身は飛ばす。だめな物があっても、ほかは入れる */
