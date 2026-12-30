@@ -12,7 +12,7 @@ def nk(t): return ''.join(c if '①' <= c <= '⑳' else U.normalize('NFKC', c) f
 HALF = lambda t: re.sub(r'[(（]([イロハニホ])[)）]', lambda m: '(' + dict(zip('イロハニホ', KANA))[m[1]] + ')', t)
 def tidy(t):
     t = nk(t).replace('~', '～'); t = re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)
-    t = t.replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒')
+    t = t.replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace(';', '；')
     t = re.sub(rf'(?<={JA}) +| +(?={JA})', '', t); return t.strip()
 shift = {}
 def halves():
@@ -67,7 +67,7 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
-        if re.fullmatch(r'[1-5] \d{1,3} [○〇×]', t): t = t[0] + ' ' + t[-1]      # 印のそばに、ごみの数字が出る事がある
+        if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])\W*(?:\d{1,3} )?\W*?([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある
         m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
         if m and x < (62 if m.re.groups == 3 and not (m[1] or m[2]) else 25) and len(out) < 5:
             a, b = MARK.get(m[3], '?'), shape(n, side, r[1])

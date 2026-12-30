@@ -14,7 +14,7 @@ cards = {c['id']: c for h in have for c in json.load(open(h)).get('cards', [])}
 nk = lambda t: ''.join(c if '①' <= c <= '⑳' or c in 'ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ' else U.normalize('NFKC', c) for c in t)
 JA = r'[぀-ヿ一-鿿々〇○×（）「」、。・：→⇒①-⑳]'
 def tidy(t):
-    t = nk(t).replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace('~', '～').replace('*', '＊')
+    t = nk(t).replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace(';', '；').replace('~', '～').replace('*', '＊')
     return re.sub(rf'(?<={JA}) +| +(?={JA})', '', re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)).strip()
 # 見出しや文のうしろに小さく付く「どの年に出たか」の印。読みちがいが多く、アプリでは過去問の側から分かるので外す
 EXAM = re.compile(r'\s*(?:[^\sぁ-んァ-ヶ一-龥（）()「」、。0-9]{1,2}|[1-9Q]|[論短])?\s*(?:司\s*)?[HR]\s?[\dolIe]{1,2}(?:\s*[ⅠⅡI1-9lA\-―日]|、|\s*$)(?!年).*$')
