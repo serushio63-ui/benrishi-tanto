@@ -14,6 +14,7 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 過去問を肢ごとの○×に分ける | `js/limbs.js`（解説の○×から作る。選び方は `js/plan.js` の `pickLimbs`） |
 | ノート（間違えた問題、条文の印とメモ） | `js/notes.js`。印とメモは記録の `a` |
 | 小窓の重なりと「戻る」、下に固定したボタン、下へはらって閉じる | `js/ui.js` の `deep`・`swap`・`hold`・`put`・`pull`（片手で使えるように、閉じる・戻るは下に置く。利用者の希望） |
+| 条文の一覧（章ごとに開く） | `js/laws.js` の `lawScreen`（章と節は条文のデータの `ch`） |
 | 行を折る所（言葉の途中で折らない） | `js/words.js`（本文を足す時は `words()` を通し、css の `.kire` に足す。`text-wrap:pretty` は使わない） |
 | 青本の〔字句の解釈〕を「語句」に出す | `js/laws.js` の `terms` |
 | 新しい版への入れ替え | `js/app.js` の末尾と `tools/build.mjs` |

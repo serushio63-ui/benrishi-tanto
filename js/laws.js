@@ -67,7 +67,7 @@ export async function openArticle(ref, show = deep) {
 /* 「29の2」「29-2」「第二十九条」ではなく、算用数字だけを番号とみなす */
 export const artNo = s => { const m = s.normalize('NFKC').trim().match(/^第?(\d+)条?((?:[のノ_-]\d+)*)$/); return m && m[1] + m[2].replace(/[のノ-]/g, '_'); };
 
-let at = 'patent', word = '';
+let at = 'patent', word = ''; const shown = new Set();       // 開いている章
 export function lawScreen(view) {
   const out = el('div'), q = el('input', { type: 'search', placeholder: '条番号（29の2）か言葉（通常実施権）', 'aria-label': '条文を探す', value: word, enterkeyhint: 'search' });
   let turn = 0, wait;
@@ -88,12 +88,17 @@ export function lawScreen(view) {
     let list = l.articles;
     if (no) list = list.filter(a => a.n === no || a.n.startsWith(no + '_'));
     else if (w) list = list.filter(a => (a.c + JSON.stringify(a.p)).includes(w));
-    const box = el('ul.list'); let ch = '';
-    for (const a of list) {
-      const c = a.ch.join('／');
-      if (c !== ch) { ch = c; box.append(el('li.sub', { style: 'padding:22px 0 6px' }, c)); }
-      box.append(el('li', {}, btn([el('span', {}, starOf(`${at}:${a.n}`) + a.t), el('small', {}, a.c || a.p[0][1].join('').slice(0, 40))], () => openArticle(`${at}:${a.n}`), 'item')));
-    }
+    /* 章ごとにまとめる。ふだんは閉じておき、探している時は全部開く。中の節は見出しで区切る */
+    const chs = new Map(); for (const a of list) { const c = a.ch[0] || ''; chs.set(c, [...(chs.get(c) || []), a]); }
+    const rows = as => { const ul = el('ul.list'); let sec = ''; for (const a of as) { const s = a.ch.slice(1).join('／'); if (s !== sec) { sec = s; if (s) ul.append(el('li.sec', {}, s)); }
+      ul.append(el('li', {}, btn([el('span', {}, starOf(`${at}:${a.n}`) + a.t), el('small', {}, a.c || a.p[0][1].join('').slice(0, 40))], () => openArticle(`${at}:${a.n}`), 'item'))); } return ul; };
+    const box = el('div.chs', {}, [...chs].map(([c, as]) => {
+      if (!c) return rows(as);
+      const key = `${at} ${c}`, on = !!w || shown.has(key), from = artLabel(`${at}:${as[0].n}`), to = artLabel(`${at}:${as.at(-1).n}`);
+      const d = el('details', { open: on }, el('summary', {}, el('span', {}, c, el('small', {}, w ? `${as.length}条` : `${from === to ? from : `${from}〜${to}`}　${as.length}条`)))); let made = false;
+      const fill = () => { if (!made) { made = true; d.append(rows(as)); } }; if (on) fill();
+      d.addEventListener('toggle', () => { if (d.open) fill(); else if (d.getBoundingClientRect().top < 0) d.scrollIntoView(); if (!w) shown[d.open ? 'add' : 'delete'](key); }); return d;
+    }));
     out.replaceChildren(el('p.sub', { style: 'margin-top:12px' }, list.length ? `${list.length}条` : 'あてはまる条文がありません。言葉を短くするか、ほかの法令を選んでください。'), box);
   };
   q.addEventListener('input', () => { word = q.value; clearTimeout(wait); wait = setTimeout(draw, 150); });

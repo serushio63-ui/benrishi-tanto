@@ -17,7 +17,7 @@ main{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top))
 .sub{color:var(--sub);font-size:14px}
 
 /* 下のタブ */
-#tabs{position:fixed;inset:auto 0 0;height:var(--tab);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line)}
+#tabs{z-index:2;position:fixed;inset:auto 0 0;height:var(--tab);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line)}
 #tabs button{flex:0 1 136px;min-width:0;padding:0;white-space:nowrap;font-size:clamp(11px,3.5vw,14px);color:var(--sub);position:relative}
 #tabs [aria-current]{color:var(--main);font-weight:700}
 #tabs [aria-current]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--main)}
@@ -125,6 +125,14 @@ section>h2{font-size:17px;margin-bottom:10px}
 
 /* 言葉の途中で折らない（js/words.js） */
 .kire :is(.law p,.law li,.txt p,.stem,.lead,.opts span,.ch:not(.tf) span){word-break:keep-all}
+
+/* 条文の一覧（章ごと） */
+.chs{margin-top:8px}.chs details{border-bottom:1px solid var(--line)}
+.chs details{scroll-margin-top:env(safe-area-inset-top)}
+.chs summary{position:sticky;top:env(safe-area-inset-top);z-index:1;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 0;cursor:pointer;font-weight:700}
+.chs summary::-webkit-details-marker{display:none}.chs summary::after{content:"▾";color:var(--main);flex:none}.chs [open]>summary::after{content:"▴"}
+.chs small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.chs details .list{padding:0 0 12px 14px}.chs .list li:last-child{border:0}.list .sec{padding:18px 0 6px;font-size:14px;font-weight:700;color:var(--main)}
 
 /* 条文 */
 .say h3{font-size:16px;margin:0 0 4px;color:var(--main)}.say{margin-top:18px}
