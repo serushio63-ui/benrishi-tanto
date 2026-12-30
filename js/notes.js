@@ -44,7 +44,7 @@ function put(ref, o) { const a = { ...S.a[ref], ...o }; if (!a.s) delete a.s; if
 export function tools(ref) {
   const memo = el('p.memo'), say = () => { const a = S.a[ref] || {}; star.textContent = a.s ? '★ 印あり' : '☆ 印'; star.setAttribute('aria-pressed', String(!!a.s)); pen.textContent = a.t ? 'メモを直す' : 'メモ'; memo.textContent = a.t || ''; memo.hidden = !a.t; };
   const star = btn('', () => { put(ref, { s: S.a[ref]?.s ? 0 : 1 }); say(); }, 'btn', { 'aria-label': 'この条に印を付ける' });
-  const pen = btn('', () => { const t = el('textarea', { rows: 6, value: S.a[ref]?.t || '' }); deep('条文のメモ', field(`${lawName(ref)} ${artLabel(ref)}`, t), btn('保存する', () => { put(ref, { t: t.value.trim() }); say(); $('#sheet .shh .btn').click(); }, 'go', { style: 'margin-top:16px' })); });
+  const pen = btn('', () => { const t = el('textarea', { rows: 6, value: S.a[ref]?.t || '' }); deep('条文のメモ', field(`${lawName(ref)} ${artLabel(ref)}`, t), btn('保存する', () => { put(ref, { t: t.value.trim() }); say(); $('#sheet .shb .btn').click(); }, 'go', { style: 'margin-top:16px' })); });
   say(); return { star, pen, memo };
 }
 async function readAll(refs) {

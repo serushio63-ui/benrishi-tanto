@@ -17,10 +17,28 @@ export const field = (t, e) => el('label.field', {}, el('span', {}, t), e);
 let past = [];
 const put = (title, body) => {
   const d = $('#sheet');
-  d.replaceChildren(el('div.sh', {}, el('div.shh', {}, past.length && btn('戻る', back) || null, el('h2', {}, title), btn('閉じる', () => d.close())), ...body));
+  /* 片手で届くように、押す物は下に固定する。中身のうち .nav の物（前の条・次の条）も下に並べる */
+  const all = body.flat(9), nav = all.filter(x => x?.classList?.contains('nav'));
+  d.replaceChildren(el('div.sh', {}, el('div.shh', {}, el('h2', { tabindex: -1, autofocus: true }, title)), ...all.filter(x => !nav.includes(x)),
+    el('div.shb', {}, past.length > 0 && btn('戻る', back), nav.map(n => [...n.children]), btn('閉じる', () => d.close(), 'btn.x'))));
+  pull(d);
   if (!d.open) d.showModal(); d.scrollTop = 0;
   d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => { past = []; };
 };
+/* 一番上まで読み戻した所から下へはらうと、小窓が閉じる */
+let pulls;
+function pull(d) {
+  if (pulls) return; pulls = true; let x0, y0, y = 0, on = false;
+  const end = ok => { d.style.transform = ''; if (on && ok && y > 90) d.close(); on = false; y0 = undefined; y = 0; };
+  d.addEventListener('touchstart', e => { y0 = undefined; if (e.touches.length === 1 && d.scrollTop <= 0 && !e.target.closest('input,select') && !d.querySelector('textarea')) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
+  d.addEventListener('touchmove', e => {
+    if (y0 === undefined) return; if (e.touches.length > 1) return end(false);
+    y = e.touches[0].clientY - y0; const x = Math.abs(e.touches[0].clientX - x0);
+    if (!on) { if (Math.max(Math.abs(y), x) < 6) return; if (y <= x) { y0 = undefined; return; } on = true; }
+    e.preventDefault(); d.style.transform = `translateY(${Math.max(0, y)}px)`;
+  }, { passive: false });
+  d.addEventListener('touchend', () => end(true)); d.addEventListener('touchcancel', () => end(false));
+}
 function back() { const d = $('#sheet'), [n, y] = past.pop(); d.replaceChildren(n); d.scrollTop = y; }
 export function sheet(title, ...body) { past = []; put(title, body); }
 export function deep(title, ...body) { const d = $('#sheet'); if (d.open) past.push([d.firstChild, d.scrollTop]); put(title, body); }
