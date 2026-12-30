@@ -8,12 +8,14 @@ import { log } from './plan.js';
 import { lawName, artLabel } from './data.js';
 import { openArticle } from './laws.js';
 import { openPast, pastName, era } from './past.js';
+import { asTf } from './limbs.js';
 
 let run = null, over = () => {};
 export const running = () => !!run;
+export const current = () => run?.now;      // 今出ている問題（テスト用）
 export function start(cards, onEnd) {
   if (!cards.length) return toast('あてはまる問題がありません');
-  over = onEnd; run = { q: cards.map(c => ({ c, again: false })), total: cards.length, done: 0, n: 0, ok: 0, ms: 0, missed: new Map() };
+  over = onEnd; run = { q: cards.map(c => ({ c: asTf(c), again: false })), total: cards.length, done: 0, n: 0, ok: 0, ms: 0, missed: new Map() };
   document.body.style.overflow = 'hidden'; $('#quiz').hidden = false; show();
 }
 function close() { settle(); $('#quiz').hidden = true; $('#quiz').replaceChildren(); document.body.style.overflow = ''; run = null; over(); }
@@ -23,7 +25,7 @@ function settle(grade) {
   const g = p.ok ? (grade ?? UNSURE) : WRONG, id = p.c.id, isNew = !S.c[id];
   log(p.c, p.ok, isNew, p.ms, p.again); run.ms += Math.min(p.ms, 180000);
   if (!p.again) { S.c[id] = next(S.c[id], g, num(today()), left()); if (p.dk) S.c[id][5] = 1; run.n++; if (p.ok) run.ok++; }
-  if (p.ok) run.done++; else { run.missed.set(id, p.c); run.q.splice(Math.min(RETRY_AFTER, run.q.length), 0, { c: p.c, again: true }); }
+  if (p.ok) run.done++; else { run.missed.set(id, p.c.raw || p.c); run.q.splice(Math.min(RETRY_AFTER, run.q.length), 0, { c: p.c, again: true }); }
   if (!save()) toast('端末の空きが足りず、記録を保存できませんでした。設定から書き出してください');
 }
 const holes = (t, fill) => t.split('［　　］').flatMap((x, i) => i ? [el('span.hole' + (fill ? '.f' : ''), {}, fill || '\u3000'), x] : [x]);
@@ -31,7 +33,7 @@ const cut = (t, f) => words(holes(t, f));
 
 function show() {
   const it = run.q.shift(); if (!it) return finish();
-  const { c, again } = it, box = $('#quiz'), t0 = Date.now(); let gone = 0, off = 0;
+  run.now = it.c; const { c, again } = it, box = $('#quiz'), t0 = Date.now(); let gone = 0, off = 0;
   const vis = () => { if (document.hidden) off = Date.now(); else if (off) { gone += Date.now() - off; off = 0; } };
   document.addEventListener('visibilitychange', vis);
   const stem = el('p.stem', {}, cut(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
@@ -40,8 +42,8 @@ function show() {
   const ref = c.refs[0];
   box.replaceChildren(
     el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
-    el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, KINDS[c.kind]), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
-      again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
+    el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, c.kind === 'past' || c.of ? KINDS[c.kind] : `基本問題（${KINDS[c.kind]}）`), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
+      again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認'), c.bare && el('span.w', {}, '解説はまだ')),
       c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, dk, after), foot);
   box.scrollTop = 0;
   function answer(i) {
@@ -56,7 +58,7 @@ function show() {
     foot.hidden = false;
     foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));
     foot.querySelector('.go').focus({ preventScroll: true });
-    after.scrollIntoView({ block: 'nearest' });
+    after.scrollIntoView({ block: after.offsetHeight > innerHeight * .5 ? 'start' : 'nearest' });       // 長い解説でも、正解・不正解が見える所から
   }
 }
 function go(g) { if (!run?.pending) return; settle(g); show(); }

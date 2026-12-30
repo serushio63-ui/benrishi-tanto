@@ -33,6 +33,14 @@ const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: [
 const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
 assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
 assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
+/* 解説の無い問題は、正答だけで決まる時に限って分ける */
+import { asTf } from '../js/limbs.js';
+{ const c = { ...pq, why: '解説はまだありません。', year: 2021, answer: 2, choices: ['あ。', 'い。', 'う。', 'え。', 'お。'] }, say = (q, o = {}) => split({ ...c, q, ...o }).map(x => x.choices[x.answer]).join('');
+  assert.equal(say('次のうち、正しいものは、どれか。'), '××○××'); assert.equal(say('次のうち、誤っているものは、どれか。'), '○○×○○'); assert.equal(say('次のうち、最も不適切なものは、どれか。'), '○○×○○'); assert.equal(say('次のうち、正しいものは、どれか。', { also: [3] }), '××○○×');
+  assert.equal(say('次のうち、正しいものは、いくつあるか。'), ''); assert.equal(say('空欄に入る最も適切なものは、どれか。', { choices: ['①甲', '②乙', '③丙', '④丁', '⑤戊'] }), '');
+  const kumi = '正しいものの組合せは、どれか。\n(ｲ)a\n(ﾛ)b\n(ﾊ)c\n(ﾆ)d\n(ﾎ)e', ch = ['(ｲ)と(ﾛ)', '(ｲ)と(ﾊ)', '(ﾛ)と(ﾎ)', '(ﾊ)と(ﾆ)', '(ﾆ)と(ﾎ)']; assert.equal(say(kumi, { choices: ch }), '×○××○'); assert.equal(split({ ...c, q: kumi, choices: ch })[1].id, 'p1#ﾛ'); }
+/* 基本問題を○×にする：○は条文のとおり、×は違う文 */
+for (const c of JSON.parse(read('data/cards.json')).cards || JSON.parse(read('data/cards.json'))) for (const v of [0, .99]) { const t = asTf(c, () => v); assert(t.tf && t.choices.join('') === '○×' && t.id === c.id && !t.q.includes('［'), c.id); if (!c.tf && c.kind !== 'cap') assert.equal(t.q === c.src, t.answer === 0, c.id); }
 /* ハイライト：重ねた時、本文がずれた時 */
 import { paintOver, find } from '../js/hl.js';
 { const t = 'あいうえおかきくけこ', on = (a, s, e, c) => paintOver(a, s, e, c, t), y = on([], 2, 6, 'y'); assert.deepEqual(y, [[2, 6, 'y', 'うえおか']]);
