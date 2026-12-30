@@ -8,7 +8,7 @@
      books:[{ of:'past.2025.tokujitsu.1'（どの過去問か）, title:'上巻 1〜3ページ', why:'1 ×　…'（肢ごと）, refs }] }
    books は手持ちの本の解説。まだ解説の無い過去問では解説の代わりに、ある過去問では並べて見せる */
 import { SUBJECTS, KINDS } from './config.js';
-import { packs } from './store.js';
+import { packs, putPack } from './store.js';
 import { split } from './limbs.js';
 export let CARDS = [], LAWS = [], PACKS = [], LIMBS = [];   // LIMBS は過去問を肢ごとに分けた○×。CARDS には入れない
 export const byId = new Map();
@@ -55,5 +55,31 @@ export function check(p) {
   (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
   (p.books || []).forEach((b, i) => { if (typeof b?.of !== 'string' || typeof b.title !== 'string' || typeof b.why !== 'string' || (b.refs && !(Array.isArray(b.refs) && b.refs.every(okRef)))) bad(`${i + 1}件目の本の解説の形が違います`); });
   return p;
+}
+/* まとめて読み込む（フォルダごとでも、何枚か選んでも）。同じ id の資料は入れ替え、前と同じ中身は飛ばす。だめな物があっても、ほかは入れる */
+export async function takeAll(files) {
+  const out = { added: [], updated: [], same: [], bad: [] }, todo = new Map();
+  for (const f of files) {
+    if (!/\.json$/i.test(f.name)) continue;
+    try {
+      const t = await f.text(), p = JSON.parse(t);
+      if (p?.format === 'benrishi-backup') { out.bad.push([f.name, '学習記録のファイルなので飛ばしました']); continue; }
+      const had = todo.get(p?.id); if (had && had.at >= f.lastModified) continue;                       // 「〇〇 2.json」のような写しは、新しい方だけ
+      p.sig = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+      todo.set(p.id || f.name, { name: f.name, p, at: f.lastModified });
+    } catch (e) { out.bad.push([f.name, e instanceof SyntaxError ? '中身を読めませんでした' : e.message]); }
+  }
+  let left = [...todo.values()], again = true;
+  while (left.length && again) {                                                                         // 先に別の資料を入れ替えると通る物があるので、進むうちはくり返す
+    const next = []; again = false;
+    for (const x of left) {
+      const old = PACKS.find(o => o.id === x.p?.id);
+      if (old && old.sig === x.p.sig) { out.same.push(x.p.name); continue; }
+      try { check(x.p); await putPack(x.p); PACKS = [...PACKS.filter(o => o.id !== x.p.id), x.p]; out[old ? 'updated' : 'added'].push(x.p.name); again = true; }
+      catch (e) { x.why = e.message; next.push(x); }
+    }
+    left = next;
+  }
+  out.bad.push(...left.map(x => [x.name, x.why])); await refresh(); return out;
 }
 const okRef = r => typeof r === 'string' && /^[a-z-]+:\d+(_\d+)*$/.test(r) && LAWS.some(l => l.key === r.split(':')[0]);

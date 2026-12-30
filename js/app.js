@@ -1,8 +1,8 @@
 /* 起動と4つの画面（今日・選んで解く・進み具合・条文）と設定 */
 import { $, el, btn, sel, field, sheet, toast, hm, pct, download } from './ui.js';
-import { S, load, save, today, num, str, left, dump, restore, putPack, dropPack } from './store.js';
+import { S, load, save, today, num, str, left, dump, restore, dropPack } from './store.js';
 import { SUBJECTS, KINDS, PASS, SOLID } from './config.js';
-import { init, refresh, CARDS, LIMBS, LAWS, PACKS, check } from './data.js';
+import { init, refresh, CARDS, LIMBS, LAWS, PACKS, takeAll } from './data.js';
 import { todays, weave, pick, pickLimbs, source, topics, pool, streak, subjects, weakest, topicName } from './plan.js';
 import { start, key } from './quiz.js';
 import { lawScreen, applySize } from './laws.js';
@@ -21,7 +21,7 @@ const solve = list => start(list, () => draw(tab, true));
 /* ---- 今日 ---- */
 function home(v) {
   const p = todays(), d = S.d[today()] || { n: 0, ok: 0, ms: 0 }, np = p.past.due.length + p.past.fresh.length, nb = p.basic.due.length + p.basic.fresh.length, n = np + nb, l = left(), max = S.set.minutes * 60000;
-  v.append(el('div.days', {}, el('div', {}, l > 0 ? ['試験まで ', el('b.num', {}, l), ' 日'] : l === 0 ? el('b', { style: 'font-size:34px' }, '今日が試験日') : '試験日が過ぎています'), btn('設定', settings)), calendar());
+  v.append(el('div.days', {}, el('div', {}, l > 0 ? ['試験まで ', el('b.num', {}, l), ' 日'] : l === 0 ? el('b', { style: 'font-size:34px' }, '今日が試験日') : '試験日が過ぎています'), btn('設定', () => settings())), calendar());
   if (!S.set.examFixed) v.append(el('p.sub', {}, `試験日は仮の ${jp(S.set.exam)} です。公告が出たら設定で直せます。`));
   const card = el('div.today', {});
   if (n) card.append(el('h2', {}, d.n ? `あと${n}問で今日の分が終わります` : `今日は${n}問`), el('p.sub', {}, `復習 ${p.past.due.length + p.basic.due.length}問・新しい問題 ${p.past.fresh.length + p.basic.fresh.length}問（目安 ${hm(n * p.sec * 1000)}）`));
@@ -56,7 +56,7 @@ function calendar() {
 const HOW = { by: 'tf', src: '', yr: 0, past: { n: 10 }, basic: { n: 10 }, exam: { n: 20 } };
 const how = () => { const o = S.set.pick ||= {}; for (const k in HOW) if (typeof o[k] !== typeof HOW[k]) o[k] = typeof HOW[k] === 'object' ? { ...HOW[k] } : HOW[k]; return o; };
 const segs = (label, list, now, f) => el('div.seg', { role: 'group', 'aria-label': label }, list.map(([k, t]) => btn(t, () => { f(k); save(); draw('pick', true); }, 'sg', { 'aria-pressed': String(now === k) })));
-const HINT = '「今日」の右上の「設定」→「資料を読み込む」で kakomon.json を選んでください。';
+const HINT = '「今日」の右上の「設定」→「資料を選ぶ」で kakomon.json を選んでください。';
 function pickScreen(v) {
   const o = how(), ys = years(), src = o.src || (LIMBS.length ? 'past' : 'basic');
   v.append(el('h1', { style: 'font-size:24px;margin-bottom:12px' }, '選んで解く'), segs('形式', [['tf', '○×問題'], ['exam', '試験形式'], ['no', '年度と番号']], o.by, k => { o.by = k; }));
@@ -112,19 +112,27 @@ function stat(v) {
 }
 
 /* ---- 設定 ---- */
-function settings() {
+function settings(done) {
   const exam = el('input', { type: 'date', value: S.set.exam }), min = el('input', { type: 'number', inputmode: 'numeric', min: 5, max: 720, value: S.set.minutes });
   const ask = (accept, f) => { const i = el('input', { type: 'file', accept, onchange: async () => { try { await f(JSON.parse(await i.files[0].text())); } catch (e) { toast(e instanceof SyntaxError ? 'ファイルの中身を読めませんでした' : e.message); } } }); i.click(); };
+  const take = dir => {
+    const i = el('input', { type: 'file', multiple: true, ...(dir ? {} : { accept: '.json,application/json' }) }); if (dir) i.webkitdirectory = true;
+    i.onchange = async () => {
+      if (!i.files.length) return; toast('資料を読み込んでいます…');
+      const r = await takeAll([...i.files]), n = r.added.length + r.updated.length; settings(n || r.same.length || r.bad.length ? r : { none: true }); $('#sheet [role=status]')?.scrollIntoView({ block: 'center' }); draw(tab, true); toast(n ? `${n}件の資料を読み込みました` : '新しくなった資料はありませんでした');
+    }; i.click();
+  };
+  const said = r => r && el('div.sub', { role: 'status', style: 'margin-top:10px' }, r.none ? 'その中に資料（.json）はありませんでした。' : [['新しく入れた', r.added], ['入れ替えた', r.updated], ['前と同じ', r.same]].filter(([, l]) => l.length).map(([t, l]) => el('div', {}, `${t}：${l.join('、')}`)), (r.bad || []).map(([n, w]) => el('div', { style: 'color:var(--ng)' }, `読み込めなかった：${n}（${w}）`)));
   sheet('設定', field('試験日', exam), field('1日に使う時間（分）', min),
     btn('保存する', () => {
       const m = +min.value; if (!exam.value || !(m >= 5 && m <= 720)) return toast('試験日と、5〜720分の時間を入れてください');
       if (exam.value !== S.set.exam) S.set.examFixed = true;
       S.set.exam = exam.value; S.set.minutes = m; save(); $('#sheet').close(); draw(tab, true); toast('設定を保存しました');
     }, 'go', { style: 'margin-top:16px' }),
-    el('section', {}, el('h2', {}, '過去問や青本などの資料'), el('p.sub', {}, '資料はこの端末にだけ置かれます。'),
+    el('section', {}, el('h2', {}, '過去問や青本などの資料'), el('p.sub', {}, '資料はこの端末にだけ置かれます。iCloud Driveなどの1つのフォルダに入れておくと、まとめて新しくできます。変わっていない資料は飛ばします。'),
       el('ul.list', {}, PACKS.map(p => el('li', { style: 'display:flex;align-items:center;gap:10px;padding:6px 0' }, el('span', { style: 'flex:1;min-width:0' }, p.name, el('small', {}, `${p.cards?.length || 0}問・文書${p.docs?.length || 0}件${p.books?.length ? `・本の解説${p.books.length}問ぶん` : ''}`)),
         btn('外す', async () => { if (!confirm(`「${p.name}」を外しますか。解いた記録は残ります。`)) return; await dropPack(p.id); await refresh(); settings(); draw(tab, true); }, 'btn', { style: 'flex:none;width:auto;padding:0 16px' })))),
-      btn('資料を読み込む', () => ask('.json,application/json', async p => { check(p); await putPack(p); await refresh(); settings(); draw(tab, true); toast(`「${p.name}」を読み込みました`); }), 'btn', { style: 'margin-top:10px' })),
+      el('div.row', { style: 'margin-top:10px' }, 'webkitdirectory' in HTMLInputElement.prototype && btn('フォルダごと更新', () => take(true)), btn('資料を選ぶ', () => take(false))), said(done)),
     el('section', {}, el('h2', {}, '学習記録'), el('p.sub', { style: 'margin-bottom:10px' }, '記録はこの端末にだけあります。ときどき書き出しておくと安心です。'), el('div.row', {}, btn('書き出す', () => download(`benrishi-${today()}.json`, dump())),
       btn('読み込む', () => ask('.json,application/json', o => { if (!confirm('今の学習記録を、ファイルの中身に入れ替えますか。')) return; restore(o); applySize(); $('#sheet').close(); draw(); toast('学習記録を読み込みました'); })))),
     el('section', {}, el('h2', {}, '条文の出典'), el('p.sub', {}, '条文は「e-Gov法令検索」のデータを加工して作っています。基本問題は、その文から機械的に作った○×です。', el('a', { href: 'https://laws.e-gov.go.jp/', target: '_blank', rel: 'noopener', style: 'color:var(--main)' }, 'e-Gov法令検索')),

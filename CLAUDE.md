@@ -24,6 +24,7 @@ iPhone用の学習アプリ。ビルド無しの静的ページ（ES modules）�
 | 新しい版への入れ替え | `js/app.js` の末尾と `tools/build.mjs` |
 | 条文の行間、項と号の間 | `css/style.css` の「条文」 |
 | 過去問や青本の資料の形と確かめ方 | `js/data.js`（先頭に説明） |
+| 資料をまとめて読み込む（フォルダごと、前と同じ物は飛ばす） | `js/data.js` の `takeAll`。ボタンと結果は `js/app.js` の `settings` |
 | 青本（第22版）と審査基準のPDFから資料を作る | `tools/aohon-lines.py` と `tools/docs.py`（使い方は先頭。できた物はリポジトリに入れない） |
 | 手持ちの本の解説を過去問につなぐ | `tools/book.py`（書き起こしの形は先頭）→ 資料の `books`。つなぐ所は `js/data.js` の `refresh`、見せる所は `js/ui.js` の `whys` |
 | 大きいPDFを分けるページ | `split.html`（アプリとは別。`vendor/pdf-lib.min.js` を使う） |

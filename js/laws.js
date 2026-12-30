@@ -55,12 +55,12 @@ export async function openArticle(ref, show = deep, to) {          // to は { t
   const says = (groups.get('青本') || []).flatMap(d => terms(d.text).map(t => [...t, d]));
   for (const [k, ds] of groups) {
     tabs[k] = () => ds.length ? el('div.law', {}, ds.length === 1 ? [el('p.sub', {}, ds[0].title), docBody(ds[0], order)] : ds.map(d => el('details.doc', {}, el('summary', {}, d.title), docBody(d, order))))
-    : el('p.sub', {}, PACKS.some(p => p.docs?.some(d => d.title.startsWith(k))) ? `${k}に、この条だけの解説はありません。` : `${k}の資料がまだ入っていません。「今日」の右上の「設定」→「資料を読み込む」で、${k}のファイル（aohon22.json）を選んでください。`);
+    : el('p.sub', {}, PACKS.some(p => p.docs?.some(d => d.title.startsWith(k))) ? `${k}に、この条だけの解説はありません。` : `${k}の資料がまだ入っていません。「今日」の右上の「設定」→「資料を選ぶ」で、${k}のファイル（aohon22.json）を選んでください。`);
     if (k === '青本' && says.length) tabs.語句 = () => el('div.law', {}, el('p.sub', {}, '青本の〔字句の解釈〕から'), [...new Set(says.map(x => x[4].note).filter(Boolean))].map(n => el('p.warn', {}, n)), says.map(([w, t, ats, wat, d]) => markable(el('section.say', {}, w && el('h3', { 'data-at': wat }, w), lines(links(t, { own: key, self: n, order, book: true }), ats)), docKey(d), d.text, metaOf(d))));
   }
   tabs[`過去問 ${hit.length || ''}`.trim()] = () => hit.length ? [el('h3.h', {}, 'この条文が根拠の問題'), el('ul.list', {}, hit.map(c => el('li', {}, item(c)))),
     near.length > 0 && el('details.near', {}, el('summary', {}, `同じテーマのほかの年度（${near.length}問）`), el('p.sub', {}, '解説がまだ無い年度です。この条文が問われているとは限りません。'), el('ul.list', {}, near.map(c => el('li', {}, item(c)))))]
-    : el('p.sub', {}, PACKS.some(p => p.cards?.some(c => c.kind === 'past')) ? 'この条文を根拠にした過去問は、解説のある年度には見当たりません。' : '過去問の資料がまだ入っていません。「設定」→「資料を読み込む」で kakomon.json を選んでください。');
+    : el('p.sub', {}, PACKS.some(p => p.cards?.some(c => c.kind === 'past')) ? 'この条文を根拠にした過去問は、解説のある年度には見当たりません。' : '過去問の資料がまだ入っていません。「設定」→「資料を選ぶ」で kakomon.json を選んでください。');
   const seg = el('div.seg', { role: 'group', 'aria-label': '見る物' }, Object.keys(tabs).map((k, j) => btn(k, e => pick(e.currentTarget, k), 'sg', { 'aria-pressed': String(!j) })));
   let cur = '条文'; const pos = {};                          // 切り替えても、それぞれ読んでいた所に戻る
   function pick(b, k) { const d = document.querySelector('#sheet'); if (k === cur) return; pos[cur] = d.scrollTop; for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b)); body.replaceChildren(...[tabs[k]()].flat(9).filter(Boolean)); cur = k; d.scrollTop = pos[k] || 0; }
