@@ -13,9 +13,14 @@ for f in (root / 'data/laws').glob('*.json'): l = json.loads(f.read_text()); kno
 cards = {c['id']: c for h in have for c in json.load(open(h)).get('cards', [])}
 nk = lambda t: ''.join(c if '①' <= c <= '⑳' or c in 'ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ' else U.normalize('NFKC', c) for c in t)
 JA = r'[぀-ヿ一-鿿々〇○×（）「」、。・：→⇒①-⑳]'
+KJ = str.maketrans('口八二本', 'ロハニホ')
+def fixes(t):
+    """よく出る読みちがい"""
+    t = re.sub(r'(意匠|商標|発明|考案|標章|商品|役務|物品|著作物|著作者|営業|製品|出願)([口八二])(?=[、。はがをにのとでも（）「」・：→⇒①-⑳]|及び|又は|若しく|並びに|について|から|自体|$)', lambda m: m[1] + m[2].translate(KJ), t)
+    return re.sub(r'I{4,}(?=部)', 'III', t.replace('ジュネープ', 'ジュネーブ').replace('ウェプ', 'ウェブ'))
 def tidy(t):
     t = nk(t).replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace(';', '；').replace('~', '～').replace('*', '＊')
-    return re.sub(rf'(?<={JA}) +| +(?={JA})', '', re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)).strip()
+    return fixes(re.sub(rf'(?<={JA}) +| +(?={JA})', '', re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)).strip())
 # 見出しや文のうしろに小さく付く「どの年に出たか」の印。読みちがいが多く、アプリでは過去問の側から分かるので外す
 EXAM = re.compile(r'\s*(?:[^\sぁ-んァ-ヶ一-龥（）()「」、。0-9]{1,2}|[1-9Q]|[論短])?\s*(?:司\s*)?[HR]\s?[\dolIe]{1,2}(?:\s*[ⅠⅡI1-9lA\-―日]|、|\s*$)(?!年).*$')
 EXAM2 = re.compile(r'\s*[@©◎●®].{0,24}$')

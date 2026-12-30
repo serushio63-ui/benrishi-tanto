@@ -10,10 +10,15 @@ KANA = 'ｲﾛﾊﾆﾎ'; bad = []
 JA = r'[぀-ヿ一-鿿々〇○×（）「」、。・：→⇒①-⑳]'
 def nk(t): return ''.join(c if '①' <= c <= '⑳' else U.normalize('NFKC', c) for c in t)      # 丸数字は、そのまま残す
 HALF = lambda t: re.sub(r'[(（]([イロハニホ])[)）]', lambda m: '(' + dict(zip('イロハニホ', KANA))[m[1]] + ')', t)
+KJ = str.maketrans('口八二本', 'ロハニホ')
+def fixes(t):
+    """よく出る読みちがい"""
+    t = re.sub(r'(意匠|商標|発明|考案|標章|商品|役務|物品|著作物|著作者|営業|製品|出願)([口八二])(?=[、。はがをにのとでも（）「」・：→⇒①-⑳]|及び|又は|若しく|並びに|について|から|自体|$)', lambda m: m[1] + m[2].translate(KJ), t)
+    return re.sub(r'I{4,}(?=部)', 'III', t.replace('ジュネープ', 'ジュネーブ').replace('ウェプ', 'ウェブ'))
 def tidy(t):
     t = nk(t).replace('~', '～'); t = re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)
     t = t.replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace(';', '；')
-    t = re.sub(rf'(?<={JA}) +| +(?={JA})', '', t); return t.strip()
+    t = re.sub(rf'(?<={JA}) +| +(?={JA})', '', t); return fixes(t.strip())
 shift = {}
 def halves():
     """本の1ページずつ：[(見開き番号, 左右, 行)]。行は [左, 上, 右, 文字, 確かさ]。左は、そのページの本文の左端からの距離（2000px幅に直した物）"""
@@ -76,6 +81,7 @@ def explain(rows):
         if not out:
             t = tidy(text(r)); note.append(t) if t[0] == '※' or not note else note.__setitem__(-1, note[-1] + t); continue
         o = out[-1]; t = tidy(text(r))
+        if (g := re.match(r'^Poin\S{0,2}(?=[\d・青])', t)) and x < 75: o[3].append('【Point】'); o[3].append(t[g.end():]); mode = 'point'; continue
         if re.match(r'^[PRF][a-zA-Z]{2,5}$', t) and x < 75: o[3].append('【Point】'); mode = 'point0'; continue
         if mode == 'cite':
             mode = 'para0'
