@@ -23,13 +23,13 @@ export function asTf(c, rnd = Math.random) {
   return { ...c, raw: c, tf: true, choices: ['○', '×'], answer: yes ? 0 : 1, q: cap ? `${c.q.replace(/は、何についての条文か。$/, '')}の見出しは「${x}」である。` : c.q.replaceAll('［　　］', x), fix: yes ? '' : cap ? `見出しは「${y}」` : `「${x}」ではなく「${y}」`, src: cap ? '' : c.src };
 }
 export function split(c) {
-  let why = parts(c.why); const bk = parts(c.book?.why), known = why.length === 5;
+  let why = parts(c.why); const bk = parts(c.book?.why), known = why.length === 5 || (why.length === 4 && why[0][0] === NUM[0]);
   if (!known) why = official(c); if (!why) return [];
   let lead = [], text = [];
   if (why[0][0] === '1') { lead = [c.q]; text = c.choices; if (text.length !== 5 || why.some((w, i) => w[0] !== String(i + 1))) return []; }
   else {
     for (const l of c.q.split('\n')) { const m = l.match(HEAD); if (m && m[1] === NUM[text.length]) text.push(l.replace(HEAD, '')); else if (text.length) text[text.length - 1] += '\n' + l; else lead.push(l); }
-    if (text.length !== 5 || why.some((w, i) => w[0] !== NUM[i])) return [];
+    if (text.length !== why.length || why.some((w, i) => w[0] !== NUM[i])) return [];
   }
   const q0 = lead.join('\n').trim(), q = ASK.test(q0) ? q0.replace(ASK, '次の記述は正しいか。') : q0 + '\nこの肢が当てはまるなら○、当てはまらないなら×。';
   return why.map(([k, a, t], i) => {

@@ -8,8 +8,10 @@ src, W, subj, name, out, past, *imgs = sys.argv[1:]; W = int(W); k = W / 2000
 past = {c['id']: c for c in json.load(open(past))['cards']}
 KANA = 'ｲﾛﾊﾆﾎ'; bad = []
 JA = r'[぀-ヿ一-鿿々〇○×（）「」、。・：→⇒①-⑳]'
+def nk(t): return ''.join(c if '①' <= c <= '⑳' else U.normalize('NFKC', c) for c in t)      # 丸数字は、そのまま残す
+HALF = lambda t: re.sub(r'[(（]([イロハニホ])[)）]', lambda m: '(' + dict(zip('イロハニホ', KANA))[m[1]] + ')', t)
 def tidy(t):
-    t = U.normalize('NFKC', re.sub(r'([①-⑳])', lambda m: f'\0{ord(m[1])}\1', t)); t = re.sub('\0(\\d+)\1', lambda m: chr(int(m[1])), t)
+    t = nk(t).replace('~', '～'); t = re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)
     t = t.replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒')
     t = re.sub(rf'(?<={JA}) +| +(?={JA})', '', t); return t.strip()
 shift = {}
@@ -65,8 +67,8 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
-        m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or (re.match(r'^()()([○〇×])$', t) if x < 75 else None)
-        if m and x < 80 and len(out) < 5:
+        m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
+        if m and x < (62 if m.re.groups == 3 and not (m[1] or m[2]) else 25) and len(out) < 5:
             a, b = MARK.get(m[3], '?'), shape(n, side, r[1])
             if '?' not in (a, b) and a != b: bad.append(('○×が絵とちがう', n, side, t, b))
             out.append([m[1] or m[2] or '', b if a == '?' else a, '', [], bool(m[1])]); mode = 'cite'; continue
@@ -83,9 +85,17 @@ def explain(rows):
         if mode == 'para0' or (mode == 'para' and x >= 35 and o[3][-1][-1] in '。）」】'): o[3].append(t); mode = 'para'
         elif mode == 'para': o[3][-1] += t
         elif x < 58 and mode != 'point0' and o[3][-1][-1] != '：' and x >= 35: o[3].append(t); mode = 'para'
-        elif mode == 'point0' or t[0] in '・→' or re.match(r'^[^：。、]{1,22}(条|項|号|書|決|準|則|表|定|旨|義)[^：。、]{0,12}：', t) and x < 110: o[3].append(t); mode = 'point'
+        elif mode == 'point0' or t[0] in '・→' or t.startswith('（参考）') or re.match(r'^[^：。、]{1,22}(条|項|号|書|決|準|則|表|定|旨|義)[^：。、]{0,12}：', t) and x < 110: o[3].append(t); mode = 'point'
         else: o[3][-1] += t
     return out, note
+def freely(rows):
+    """肢に分かれていない解説（空欄を埋める問題など）"""
+    out = []
+    for r, side, _ in rows:
+        t = tidy(text(r))
+        if not out or rel(r, side) >= 35 and out[-1][-1] in '。）】': out.append(t)
+        else: out[-1] += t
+    return out
 def question(rows):
     """問題 → (問題文, 選択肢, 肢の文)"""
     stem, limbs, ch = [], [], []
@@ -94,7 +104,7 @@ def question(rows):
         c = re.findall(r'(?<!\d)([1-5])\s*(?:([1-5])\s*[つっ]|(なし)|([(（].[)）]\s*と?\s*[(（].[)）]))', U.normalize('NFKC', t))
         if limbs and c and x < 60 and len(re.sub(r'\s', '', t)) <= 9 * len(c) + 2:
             ch += [(int(a), f"{'１２３４５'[int(b) - 1]}つ" if b else n or p) for a, b, n, p in c]; continue
-        m = LIMB.match(U.normalize('NFKC', t)) if x < 14 else None
+        m = LIMB.match(nk(t)) if x < 14 else None
         if m and (m[1] and len(limbs) < 5 or m[3] and int(m[3]) == len(limbs) + 1): limbs.append(tidy(m[2] if m[1] else m[4])); kind = bool(m[1]); continue
         if limbs: limbs[-1] += tidy(t)
         elif not stem or x >= 14: stem.append(tidy(t))
@@ -107,9 +117,11 @@ def year(t):
 def items():
     cur, res = None, []
     for n, side, no, head, body in run():
+        if len(head) > 3 and re.search('年度', ''.join(head)) and re.fullmatch(r'\d{2,3}', head[-1]): cur = None; continue      # 出題年度の索引
         if len(head) >= 3 and re.search('年度', head[-1] if len(head) == 3 else ''.join(head[2:])):
             cur = dict(law=tidy(head[1]), no=int(head[0]), yr=year(''.join(head[2:])), page=no, spread=n, q=[(b, side, n) for b in body], w=[], topic='', ans=None); res.append(cur); mode = 'q'; continue
         if len(head) >= 4:
+            if cur and not cur['w'] and cur['no'] != int(head[0]): bad.append(('番号が問題とちがう', cur['no'], head, n)); head[0] = str(cur['no'])
             if not cur or cur['no'] != int(head[0]): bad.append(('問題のページが無い', head, n)); cur = dict(no=int(head[0]), yr=None, page=no, spread=n, q=[], w=[]); res.append(cur)
             cur['topic'], a = tidy(''.join(head[2:-1])), re.findall('[1-5]', U.normalize('NFKC', head[-1])); cur['ans'] = [int(x) for x in a]; mode = 'w'; cur['w'] += [(b, side, n) for b in body]; cur['end'] = no; continue
         if cur and body: cur['q' if mode == 'q' else 'w'] += [(b, side, n) for b in body]; cur['end'] = no or cur.get('end')
@@ -120,7 +132,9 @@ if __name__ == '__main__':
     for it in items():
         y = it['yr']; w, note = explain(it['w']); q = question(it['q']); cid = y and f'past.{y[0]}.{subj}.{y[1]}'
         p = past.get(cid); mk = ''.join(x[1] for x in w); flags = []
-        if len(w) != 5: flags.append(f'肢{len(w)}')
+        free = not w and len(note) > 0
+        if free: flags.append('文章の解説')
+        elif len(w) != 5: flags.append(f'肢{len(w)}')
         if '?' in mk: flags.append('○×?')
         if p:
             if it['ans'] and it['ans'][0] - 1 != p['answer']: flags.append(f"正解 本{it['ans']} 公式{p['answer'] + 1}")
@@ -131,11 +145,12 @@ if __name__ == '__main__':
         if len(q[1]) != 5: flags.append(f'選択肢{len(q[1])}')
         if q[2] and len(q[2]) != 5: flags.append(f'問題の肢{len(q[2])}')
         if any(not x[2] for x in w): flags.append('根拠なし' + ''.join(str(i + 1) for i, x in enumerate(w) if not x[2]))
-        if y and len(w) == 5:
-            lab = [f'({x})' for x in KANA] if w[0][4] else list('12345')
-            half = lambda c: re.sub(r'[(（](.)[)）]', lambda m: '(' + dict(zip('イロハニホ木二口八', 'ｲﾛﾊﾆﾎﾎﾆﾛﾊ')).get(m[1], m[1]) + ')', c)
-            new = [] if p and not y[2] else ['?' + x for x in q[0] + [f'({a}){b}' for a, b in zip(KANA, q[2])]] + ['-' + half(c) for c in q[1]]
-            doc.append('\n'.join([f"@{cid} | {name} {it['page']}〜{it.get('end') or it['page']}ページ | {it['topic']} | {','.join(map(str, it['ans'] or []))}{' | 改' if y[2] else ''}{' | ucpa' if '不正' in it.get('law', '') else ''}", *new,
+        if y and (len(w) == 5 or free or len(w) == 4 and w[0][4]):
+            lab = [f'({x})' for x in KANA] if w and w[0][4] else list('12345')
+            if free: note = freely(it['w'])
+            half = lambda c: re.sub(r'(?<=.)([①-⑳])', r'　\1', c) if '①' <= c[0] <= '⑳' else re.sub(r'[(（](.)[)）]', lambda m: '(' + dict(zip('イロハニホ木二口八', 'ｲﾛﾊﾆﾎﾎﾆﾛﾊ')).get(m[1], m[1]) + ')', c)
+            new = [] if p and not y[2] else ['?' + x for x in [HALF(x) for x in q[0]] + [f'({a}){b}' for a, b in zip(KANA, q[2])]] + ['-' + half(c) for c in q[1]]
+            doc.append('\n'.join([f"@{cid} | {name} {it['page']}〜{it.get('end') or it['page']}ページ | {it['topic']} | {','.join(map(str, it['ans'] or []))}{' | 改' if y[2] else ''}{' | 文' if free else ''}{' | ucpa' if '不正' in it.get('law', '') else ''}", *new,
               *(l for a, x in zip(lab, w) for l in [f'{a} {x[1]}　{x[2]}', *x[3]]), *note]))
         print(it['no'], cid, '改' if y and y[2] else '', it['topic'], it['ans'], mk, *flags)
     if doc: open(out, 'w').write('\n\n'.join(doc) + '\n')

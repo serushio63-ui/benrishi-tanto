@@ -26,7 +26,7 @@ def refs(t, base):
         elif k: miss.append((k, n, t))
     return r
 miss = []
-cards, books, off, KN = [], [], [], 'ｲﾛﾊﾆﾎ'
+cards, books, off, themes, KN = [], [], [], [], 'ｲﾛﾊﾆﾎ'
 for b in re.split(r'\n(?=@)', open(src).read().strip()):
     head, *ls = b.split('\n'); cid, at, topic, ans, *opt = [x.strip() for x in head[1:].split('|')]; _, y, sb, no = cid.split('.'); base = 'ucpa' if 'ucpa' in opt else DEF.get(sb); rev = '改' in opt
     q, ch, why, rf, mk = [], [], [], [], []
@@ -37,8 +37,8 @@ for b in re.split(r'\n(?=@)', open(src).read().strip()):
             mk.append(m[2]); rf += [m[4]] if m[4] else refs(m[3], base); why.append(l.split(' =')[0])
         elif not mk and l[0] == '?': q.append(l[1:])
         elif not mk and l[0] == '-': ch.append(l[1:])
-        else: assert mk, (cid, l); why.append(l)
-    rf = list(dict.fromkeys(rf)); assert len(mk) == 5, cid
+        else: assert mk or '文' in opt, (cid, l); why.append(l)
+    free = '文' in opt; rf = list(dict.fromkeys(rf)); assert free or len(mk) == 5 or len(mk) == 4 and why[0][0] == '(', cid
     for r in rf: k, n = r.split(':'); assert n in known[k], (cid, r)
     a, *also = [int(x) - 1 for x in ans.split(',')]; c = past.get(cid)
     stem, opts = (c['q'], c['choices']) if c and not rev else ('\n'.join(q), ch)
@@ -48,9 +48,15 @@ for b in re.split(r'\n(?=@)', open(src).read().strip()):
     if 'いくつ' in lead: ok = right == ('１２３４５'[len(hit) - 1] + 'つ' if hit else 'なし')
     elif '(' in right and len(right) < 12: ok = [KN[i] for i in hit] == re.findall('[ｲﾛﾊﾆﾎ]', right)
     else: ok = hit == [a]
-    if not ok and not also: off.append((cid, right, ''.join(mk), want)); continue
+    if not ok and not also and not free: off.append((cid, right, ''.join(mk), want)); continue
+    if c: themes.append((topic, c['topic']))
     if not c: cards.append(dict(id=cid, kind='past', subject=sb, topic=topic, year=int(y), no=int(no), q=stem, choices=opts, answer=a, refs=rf, why='', **(dict(also=also) if also else {}), **(dict(rev=True) if rev else {})))
     books.append(dict(of=cid, title=at, why='\n'.join(why), refs=rf, **(dict(q=stem, choices=opts, answer=a) if rev and c else {})))
+# 新しい問題のテーマは、本のテーマが同じ問題のうち、もうある過去問で一番多い分け方にそろえる
+import collections
+same = collections.defaultdict(collections.Counter)
+for t, c in themes: same[t][c] += 1
+for c in cards: c['topic'] = same[c['topic']].most_common(1)[0][0] if same[c['topic']] else c['topic']
 json.dump(dict(format='benrishi-pack', id=pid, name=name, source='手持ちの教材（自分用。人に渡さない）', cards=cards, docs=[], books=books), open(out, 'w'), ensure_ascii=False)
 print(f'本の解説{len(books)}問ぶん、新しい問題{len(cards)}問')
 if off: print('○×の数と正解が合わず、入れなかった問題:', *off, sep='\n  ')
