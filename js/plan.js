@@ -3,7 +3,7 @@ import { S, today, num, str, left, day } from './store.js';
 import { CARDS, LIMBS, byId, lawName } from './data.js';
 import { SUBJECTS, FINISH_BEFORE, SOLID } from './config.js';
 import { mix, newPerDay } from './srs.js';
-const ORDER = ['past', 'def', 'term', 'cap', 'who', 'yen', 'deem', 'modal'];
+const ORDER = ['past', 'drill', 'def', 'term', 'cap', 'who', 'yen', 'deem', 'modal'];
 
 /* 1問にかかる秒数。実際の平均を使い、はじめは60秒と見る */
 export function secPer() {
@@ -11,7 +11,7 @@ export function secPer() {
   for (const k of Object.keys(S.d).sort().slice(-14)) { n += S.d[k].n; ms += S.d[k].ms; }
   return n >= 20 ? Math.min(180, Math.max(10, ms / n / 1000)) : 60;
 }
-/* 問題の分け方。過去問は肢ごとの○×（LIMBS）が基本で、5つから選ぶ形は試験形式。基本問題は条文から機械的に作った物 */
+/* 問題の分け方。過去問は肢ごとの○×（LIMBS）が基本で、5つから選ぶ形は試験形式。基本問題は条文から機械的に作った物と、本の練習問題（drill。過去問でない、本だけの○×） */
 export const isPast = c => c.kind === 'past' || c.kind === 'limb';
 const basics = () => CARDS.filter(c => !isPast(c)), exams = () => CARDS.filter(c => c.kind === 'past');
 export const pool = () => [...LIMBS, ...basics()].filter(c => !c.stale);
@@ -32,7 +32,7 @@ const place = c => 'ｲﾛﾊﾆﾎ12345'.indexOf(c.limb) % 5;
 const turns = a => a.sort((x, y) => !!x.bare - !!y.bare || y.year - x.year || place(x) - place(y) || x.no - y.no);
 /* 大事な種類から順に、同じ種類が続かないように1問ずつ取る */
 function spread(list) {
-  const g = ORDER.map(k => list.filter(c => c.kind === k)).filter(a => a.length), out = [];
+  const g = [...new Set([...ORDER, ...list.map(c => c.kind)])].map(k => list.filter(c => c.kind === k)).filter(a => a.length), out = [];      // ORDER に無い種類も落とさない（落とすと、下のくり返しが終わらない）
   for (let i = 0; out.length < list.length; i++) for (const a of g) if (i < a.length) out.push(a[i]);
   return out;
 }
@@ -43,7 +43,7 @@ export function weave(due, fresh) {
   while (a.length || b.length) { out.push(...a.splice(0, every || a.length || 1)); if (b.length) out.push(b.shift()); }
   return out;
 }
-export const topicName = k => k.startsWith('past|') ? `過去問 ${k.slice(5)}` : `${lawName(k.replace('|', ':'))} ${k.split('|')[1]}`;
+export const topicName = k => k.startsWith('past|') ? `過去問 ${k.slice(5)}` : k.startsWith('drill|') ? `本の練習問題 ${k.slice(6)}` : `${lawName(k.replace('|', ':'))} ${k.split('|')[1]}`;
 /* 選んで解く時の、もとになる問題。form は 'tf'（○×）か 'exam'（試験形式）、src は 'past' か 'basic' */
 export const source = ({ form, src }) => form === 'exam' ? exams() : src === 'basic' ? basics() : LIMBS;
 export const topics = o => {
@@ -52,7 +52,7 @@ export const topics = o => {
   return m;
 };
 /* 過去問は出題のテーマで、条文の問題は法令の章で分ける */
-const topicKey = c => isPast(c) ? `past|${c.topic || 'その他'}` : `${c.refs[0]?.split(':')[0] || ''}|${c.topic || 'その他'}`;
+const topicKey = c => isPast(c) ? `past|${c.topic || 'その他'}` : c.kind === 'drill' ? `drill|${c.topic || 'その他'}` : `${c.refs[0]?.split(':')[0] || ''}|${c.topic || 'その他'}`;
 /* 出し方：おまかせは、復習の日が来た物、まだの物、間違えた物の順。年度を選んだ時は番号の順 */
 export function pick(o) {
   const { subject, topic, kind, year, only, n, stale } = o, t = num(today()), s = c => S.c[c.id];

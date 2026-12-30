@@ -37,14 +37,14 @@ function show() {
   const vis = () => { if (document.hidden) off = Date.now(); else if (off) { gone += Date.now() - off; off = 0; } };
   document.addEventListener('visibilitychange', vis);
   const stem = el('p.stem', {}, cut(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
-  const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, words(x))], () => answer(i), 'c', c.tf ? { 'aria-label': c.of ? x : i ? '誤り' : '正しい' } : {})));
+  const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, words(x))], () => answer(i), 'c', c.tf ? { 'aria-label': !c.raw ? x : i ? '誤り' : '正しい' } : {})));
   const dk = btn('分からない', () => answer(-1), 'btn.dk');       // 当てずっぽうを正解にしないため。記録は間違いと同じ扱いで、明日また出る
   const ref = c.refs[0];
   box.replaceChildren(
     el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
     el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, c.kind === 'past' || c.of ? KINDS[c.kind] : `基本問題（${KINDS[c.kind]}）`), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
       again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.rev && el('span', {}, '改題（今の法律に合わせた形）'), c.check && el('span.w', {}, '解説は要確認'), c.bare && el('span.w', {}, '解説はまだ')),
-      c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, dk, after), foot);
+      c.lead && el('p.lead', {}, words(c.lead)), c.tf && c.raw && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, dk, after), foot);
   box.scrollTop = 0;
   function answer(i) {
     document.removeEventListener('visibilitychange', vis);
@@ -53,7 +53,7 @@ function show() {
     if (!c.tf) stem.replaceChildren(...cut(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];
     after.append(el('div', {}, el('h2' + (ok ? '.ok' : i < 0 ? '' : '.ng'), {}, ok ? '正解' : i < 0 ? '答えを確かめましょう' : '不正解'),
-      c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),
+      c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), (c.of || c.kind === 'drill') && el('p', {}, `答えは ${c.choices[c.answer]}`), c.raw && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),
       el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), byId.has(c.of) && btn('もとの問題', () => openPast(c)), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
     foot.hidden = false;
     foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));

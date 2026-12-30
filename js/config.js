@@ -8,7 +8,7 @@ export const SUBJECTS = {            // n は本試験の出題数（計60問）
 };
 export const KINDS = {
   past: '過去問', limb: '過去問の肢', term: '期間・年数', def: '定義', cap: '条文見出し', who: '誰がするか',
-  yen: '金額', deem: 'みなす・推定', modal: 'できる・義務',
+  yen: '金額', deem: 'みなす・推定', modal: 'できる・義務', drill: '本の練習問題',
 };
 export const EXAM = '2027-05-16';    // 仮。公告が出たら設定画面で直す
 export const MINUTES = 120;          // 1日に使う時間
