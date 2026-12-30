@@ -40,7 +40,7 @@ def run():
                 if re.fullmatch(r'\d{1,3}', t.strip()): no = int(t)
                 continue
             if m < 80 and len(t) < 20: continue                                    # 柱（科目の名前）
-            if 100 < m < 165 and len(ws) >= 3 and re.fullmatch(r'[\dI|l]{1,3}', ws[0][4].strip()): head = [w[4] for w in ws]; continue
+            if 100 < m < 165 and len(ws) >= 3 and ws[-1][0] - ws[0][0] > 300 and re.fullmatch(r'[\dI|l]{1,3}', ws[0][4].strip()): head = [w[4] for w in ws]; continue
             body.append((ws, m))
         pages.append((n, side, no, head, body))
     return pages
@@ -67,6 +67,7 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
+        if re.fullmatch(r'[1-5] \d{1,3} [○〇×]', t): t = t[0] + ' ' + t[-1]      # 印のそばに、ごみの数字が出る事がある
         m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
         if m and x < (62 if m.re.groups == 3 and not (m[1] or m[2]) else 25) and len(out) < 5:
             a, b = MARK.get(m[3], '?'), shape(n, side, r[1])
@@ -75,7 +76,7 @@ def explain(rows):
         if not out:
             t = tidy(text(r)); note.append(t) if t[0] == '※' or not note else note.__setitem__(-1, note[-1] + t); continue
         o = out[-1]; t = tidy(text(r))
-        if re.match(r'^P\w{2,5}$', t) and x < 75: o[3].append('【Point】'); mode = 'point0'; continue
+        if re.match(r'^[PRF][a-zA-Z]{2,5}$', t) and x < 75: o[3].append('【Point】'); mode = 'point0'; continue
         if mode == 'cite':
             mode = 'para0'
             if '。' not in t and (r[0][-1][2] - BASE[side] < 690 or not re.search('は、|が、', t)): o[2] = t; mode = 'cite2'; continue
@@ -92,8 +93,9 @@ def freely(rows):
     """肢に分かれていない解説（空欄を埋める問題など）"""
     out = []
     for r, side, _ in rows:
-        t = tidy(text(r))
-        if not out or rel(r, side) >= 35 and out[-1][-1] in '。）】': out.append(t)
+        t = tidy(text(r)); pt = '【Point】' in out
+        if re.match(r'^[PRF][a-zA-Z]{2,5}$', t): out.append('【Point】'); continue
+        if not out or out[-1] == '【Point】' or (t[0] == '・' if pt else rel(r, side) >= 35 and out[-1][-1] in '。）'): out.append(t)
         else: out[-1] += t
     return out
 def question(rows):
