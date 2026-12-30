@@ -1,30 +1,54 @@
 /* 条文を読む画面と小窓 */
-import { el, btn, sel, sheet, toast } from './ui.js';
+import { el, btn, sel, deep, swap, toast } from './ui.js';
+import { S, save } from './store.js';
+import { links } from './links.js';
+import { pastOf, item } from './past.js';
 import { law, lawName, artLabel, docsOf, LAWS, PACKS } from './data.js';
 
-export function article(key, a, head = true) {
-  const box = el('div.law', { id: `a-${a.n}` });
-  if (head) box.append(el('h3', {}, `${a.t}${a.c ? `（${a.c}）` : ''}`));
-  for (const [n, ss, its] of a.p) {
-    box.append(el('p', {}, n ? n + '　' : '', ss.join('')));
-    if (its.length) box.append(el('ol', {}, its.map(([d, t, x]) => el(`li.d${Math.min(d, 3)}`, {}, `${t}　${x}`))));
-  }
-  const ds = docsOf(`${key}:${a.n}`);
-  for (const d of ds) box.append(el('details.doc', { open: ds.length === 1 }, el('summary', {}, d.title), docBody(d)));
-  return box;
+/* 文字の大きさ。条文・青本・審査基準に効く */
+const SIZES = [['小', 15], ['中', 17], ['大', 20], ['特大', 24]];
+const size = () => Math.min(SIZES.length - 1, Math.max(0, S.set.size | 0));
+export const applySize = () => document.documentElement.style.setProperty('--fs', SIZES[size()][1] + 'px');
+const sizeBtn = () => btn(`文字 ${SIZES[size()][0]}`, e => { S.set.size = (size() + 1) % SIZES.length; save(); applySize(); e.currentTarget.textContent = `文字 ${SIZES[size()][0]}`; }, 'btn', { 'aria-label': '文字の大きさを変える' });
+
+const linked = (text, o) => links(text, o).map(x => x.ref ? el('a.ref', { href: '#', onclick: e => { e.preventDefault(); openArticle(x.ref); } }, x.t) : x);
+function article(l, a) {
+  const o = { own: l.key, self: a.n, order: l.articles.map(x => x.n), st: {} };
+  return el('div.law', { id: `a-${a.n}` }, a.p.map(([n, ss, its]) => [el(n ? 'p.k' : 'p', {}, n ? n + '　' : '', linked(ss.join(''), o)), its.length ? el('ol', {}, its.map(([d, t, x]) => el(`li.d${Math.min(d, 3)}`, {}, `${t}　`, linked(x, o)))) : null]));
 }
-const docBody = d => [d.note && el('p.warn', {}, d.note), d.text.split('\n').map(t => el(/^〔.{1,30}$/.test(t) ? 'h4' : 'p', {}, t))];
-function openDoc(d) {
-  sheet(d.ref ? `${lawName(d.ref)} ${artLabel(d.ref)}` : d.title, d.ref && el('p.sub', {}, d.title), el('div.law', {}, docBody(d)), el('div.row', { style: 'margin-top:18px' }, (d.refs || (d.ref ? [d.ref] : [])).map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
+const docBody = (d, order) => { const r = d.ref || d.refs?.[0], [own, self] = r ? r.split(':') : []; return [d.note && el('p.warn', {}, d.note), lines(own ? links(d.text, { own, self, order, book: true }) : [d.text])]; };
+/* リンクを付けた文を、行ごとに分ける */
+function lines(parts) {
+  const out = [[]];
+  for (const x of parts) { if (x.ref) { out.at(-1).push(el('a.ref', { href: '#', onclick: e => { e.preventDefault(); openArticle(x.ref); } }, x.t)); continue; } x.split('\n').forEach((s, i) => { if (i) out.push([]); if (s) out.at(-1).push(s); }); }
+  return out.filter(a => a.length).map(a => el(a.length === 1 && /^〔.{1,30}$/.test(a[0]) ? 'h4' : 'p', {}, a));
 }
-export async function openArticle(ref) {
-  const [key, n] = ref.split(':');
-  try {
-    const l = await law(key), a = l.articles.find(x => x.n === n);
-    if (!a) return toast('この条文は、今の法令に見当たりません');
-    sheet(`${l.name} ${artLabel(ref)}`, el('p.sub', {}, [a.c, ...a.ch].filter(Boolean).join('／')), article(key, a, false),
-      el('p.sub', { style: 'margin-top:18px' }, `e-Gov法令検索（${l.asof} 施行時点）を加工`));
-  } catch (e) { toast(e.message); }
+const orderOf = async ref => { try { return (await law(ref.split(':')[0])).articles.map(a => a.n); } catch { return undefined; } };
+async function openDoc(d) {
+  const r = d.ref || d.refs?.[0], order = r && await orderOf(r);
+  deep(d.ref ? `${lawName(d.ref)} ${artLabel(d.ref)}` : d.title, el('div.bar1', {}, el('p.sub', {}, d.ref ? d.title : ''), sizeBtn()), el('div.law', {}, docBody(d, order)), el('div.row', { style: 'margin-top:18px' }, (d.refs || (d.ref ? [d.ref] : [])).map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
+}
+
+/* 1条の小窓。条文・青本・審査基準・過去問を上で切り替える */
+const BOOK = ['patent', 'utility', 'design', 'trademark', 'pct'];     // 青本に解説のある法令
+export async function openArticle(ref, show = deep) {
+  const [key, n] = ref.split(':'); let l;
+  try { l = await law(key); } catch (e) { return toast(e.message); }
+  const i = l.articles.findIndex(x => x.n === n), a = l.articles[i], order = l.articles.map(x => x.n);
+  if (!a) return toast('この条文は、今の法令に見当たりません');
+  const groups = new Map(); if (BOOK.includes(key)) groups.set('青本', []);
+  for (const d of docsOf(ref)) { const k = d.title.split(/[\s　]/)[0]; groups.set(k, [...(groups.get(k) || []), d]); }
+  const { hit, near } = pastOf(ref), body = el('div'), tabs = { 条文: () => [article(l, a), el('p.sub', { style: 'margin-top:18px' }, `e-Gov法令検索（${l.asof} 施行時点）を加工`)] };
+  for (const [k, ds] of groups) tabs[k] = () => ds.length ? el('div.law', {}, ds.length === 1 ? [el('p.sub', {}, ds[0].title), docBody(ds[0], order)] : ds.map(d => el('details.doc', {}, el('summary', {}, d.title), docBody(d, order))))
+    : el('p.sub', {}, PACKS.some(p => p.docs?.some(d => d.title.startsWith(k))) ? `${k}に、この条だけの解説はありません。` : `${k}の資料がまだ入っていません。「今日」の右上の「設定」→「資料を読み込む」で、${k}のファイル（aohon22.json）を選んでください。`);
+  tabs[`過去問 ${hit.length || ''}`.trim()] = () => hit.length ? [el('h3.h', {}, 'この条文が根拠の問題'), el('ul.list', {}, hit.map(c => el('li', {}, item(c)))),
+    near.length > 0 && el('details.near', {}, el('summary', {}, `同じテーマのほかの年度（${near.length}問）`), el('p.sub', {}, '解説がまだ無い年度です。この条文が問われているとは限りません。'), el('ul.list', {}, near.map(c => el('li', {}, item(c)))))]
+    : el('p.sub', {}, PACKS.some(p => p.cards?.some(c => c.kind === 'past')) ? 'この条文を根拠にした過去問は、解説のある年度には見当たりません。' : '過去問の資料がまだ入っていません。「設定」→「資料を読み込む」で kakomon.json を選んでください。');
+  const seg = el('div.seg', { role: 'group', 'aria-label': '見る物' }, Object.keys(tabs).map((k, j) => btn(k, e => pick(e.currentTarget, k), 'sg', { 'aria-pressed': String(!j) })));
+  function pick(b, k) { for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b)); body.replaceChildren(...[tabs[k]()].flat(9).filter(Boolean)); }
+  body.append(...tabs.条文());
+  const go = (j, t) => l.articles[j] ? btn(t, () => openArticle(`${key}:${l.articles[j].n}`, swap)) : null;
+  show(`${l.name} ${artLabel(ref)}`, el('div.bar1', {}, el('p.sub', {}, [a.c, ...a.ch].filter(Boolean).join('／')), sizeBtn()), seg, body, el('div.row', { style: 'margin-top:26px' }, go(i - 1, '前の条'), go(i + 1, '次の条')));
 }
 /* 「29の2」「29-2」「第二十九条」ではなく、算用数字だけを番号とみなす */
 export const artNo = s => { const m = s.normalize('NFKC').trim().match(/^第?(\d+)条?((?:[のノ_-]\d+)*)$/); return m && m[1] + m[2].replace(/[のノ-]/g, '_'); };

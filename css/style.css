@@ -33,6 +33,9 @@ main{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top))
 select,input:not([type=checkbox]):not([type=file]),textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--main)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:16px}
+.sg{flex:1 0 auto;border-radius:9px;padding:6px 10px;font-size:15px;font-weight:600;color:var(--main)}
+.sg[aria-pressed=true]{background:var(--card);color:var(--ink)}
 section{margin-top:32px}
 section>h2{font-size:17px;margin-bottom:10px}
 
@@ -72,6 +75,15 @@ section>h2{font-size:17px;margin-bottom:10px}
 .list button{display:block;width:100%;text-align:left;padding:12px 0}
 .list small{display:block;color:var(--sub);font-size:13px}
 
+/* 過去問の番号 */
+.nos{margin-top:20px}.nos h3{font-size:15px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.no{border:1px solid var(--line);background:var(--card);border-radius:9px;font-variant-numeric:tabular-nums;font-weight:600}
+.no.ng{background:var(--ngs);border:2px dashed var(--ng);color:var(--ng)}
+.no.seen{background:var(--oks);border-color:var(--ok);color:var(--ok)}
+.no.solid{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.key i.no{border-width:1px}
+
 /* 問題 */
 #quiz{position:fixed;inset:0;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:5}
 .qtop{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;max-width:712px;margin:0 auto;z-index:1}
@@ -79,7 +91,7 @@ section>h2{font-size:17px;margin-bottom:10px}
 .q{max-width:680px;margin:0 auto;padding:8px 20px calc(130px + env(safe-area-inset-bottom))}
 .tags{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub)}
 .tags .w{background:var(--warns);color:var(--warn);border-radius:5px;padding:0 7px}
-.stem{font:18px/1.85 var(--read);margin:12px 0 20px;white-space:pre-line}
+.stem{font:18px/1.7 var(--read);margin:12px 0 20px;white-space:pre-line}
 .lead{font:16px/1.8 var(--read);color:var(--sub);margin-top:12px}
 .more{font:16px/1.8 var(--read);margin:-8px 0 20px;padding:0;list-style:none}
 .more li{margin:4px 0}
@@ -95,25 +107,35 @@ section>h2{font-size:17px;margin-bottom:10px}
 .ch em{font-style:normal;font-weight:700;flex:none}
 .ans{margin-top:22px}
 .ans h2{font-size:22px}.ans h2.ok{color:var(--ok)}.ans h2.ng{color:var(--ng)}
-.ans .txt{font:17px/1.85 var(--read);margin:8px 0 14px;white-space:pre-line}
+.txt p{font:17px/1.6 var(--read);margin:0 0 .8em}.ans .txt{margin:10px 0 14px}
 .foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
 .foot>div{max-width:640px;margin:0 auto;display:flex;gap:10px}
 .foot .go{flex:1.4}.foot .btn{flex:1;min-height:54px;border-radius:12px}
 
 /* 条文 */
 .law h3{font-size:16px;margin:26px 0 6px}
-.law p,.law li{font:17px/1.85 var(--read)}
-.law p{margin:6px 0}.law ol{list-style:none;margin:0;padding:0}
-.law .d1{padding-left:1em}.law .d2{padding-left:2em}.law .d3{padding-left:3em}
+/* 行の間は詰め、項・号・段落の間を空ける。番号は左に出して、折り返しの頭をそろえる */
+.law p,.law li{font:var(--fs,17px)/1.6 var(--read)}
+.law .sub{font-size:14px}
+.ref{color:var(--main);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;padding:.3em 0}
+.bar1{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.bar1 .btn{flex:none;min-width:88px}
+.h{font-size:15px;margin:20px 0 4px}
+.near summary::after,.reveal summary::after{content:"▾";margin-left:.4em}
+.near summary,.reveal summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--main);font-weight:700}
+.reveal .txt{margin:10px 0 14px}
+.opts{list-style:none;margin:0;padding:0}.opts li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.opts em{font-style:normal;font-weight:700}
+.law p{margin:0 0 .95em}.law li{margin:0 0 .6em;text-indent:-1em}.law ol+p{margin-top:1.1em}.law .k{padding-left:1em;text-indent:-1em}.law ol{list-style:none;margin:0;padding:0}
+.law .d1{padding-left:2em}.law .d2{padding-left:3em}.law .d3{padding-left:4em}
 .law .doc{background:var(--soft);border-radius:10px;padding:4px 14px 8px;margin-top:14px}
 .law .doc summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:15px}
 .law h4{font-size:15px;margin:16px 0 4px}
 .law .warn{background:var(--warns);color:var(--warn);border-radius:8px;padding:8px 12px;font:14px/1.6 var(--read)}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(680px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
+dialog:has(.seg){height:86dvh}
 dialog::backdrop{background:#0008}
 .sh{padding:0 20px calc(28px + env(safe-area-inset-bottom))}
 .shh{position:sticky;top:0;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;z-index:1}
-.shh h2{font-size:18px}
+.shh h2{font-size:18px;flex:1;min-width:0}.shh .btn{flex:none}
 #toast{position:fixed;left:20px;right:20px;bottom:calc(var(--tab) + 16px);margin:auto;width:fit-content;max-width:640px;background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 16px;font-size:15px;opacity:0;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:no-preference){.meter i{transition:width .3s}#toast{transition:opacity .2s}}

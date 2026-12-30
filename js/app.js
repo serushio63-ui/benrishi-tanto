@@ -2,10 +2,11 @@
 import { $, el, btn, sel, field, sheet, toast, hm, pct, download } from './ui.js';
 import { S, load, save, today, num, str, left, dump, restore, putPack, dropPack } from './store.js';
 import { SUBJECTS, KINDS, PASS, SOLID } from './config.js';
-import { init, refresh, CARDS, LAWS, PACKS, check, lawName } from './data.js';
-import { todays, weave, pick, topics, streak, subjects, weakest } from './plan.js';
+import { init, refresh, CARDS, LAWS, PACKS, check } from './data.js';
+import { todays, weave, pick, topics, streak, subjects, weakest, topicName } from './plan.js';
 import { start, key } from './quiz.js';
-import { lawScreen } from './laws.js';
+import { lawScreen, applySize } from './laws.js';
+import { years, yearName, era, ofYear, grid, openPast, mark } from './past.js';
 
 const TABS = { home: ['今日', home], pick: ['選んで解く', pickScreen], stat: ['進み具合', stat], law: ['条文', lawScreen] };
 let tab = 'home', drawn = '';
@@ -50,30 +51,45 @@ function calendar() {
 /* ---- 選んで解く ---- */
 const f = { subject: '', topic: '', kind: '', year: '', only: '', n: 20, stale: false };
 function pickScreen(v) {
-  const years = [...new Set(CARDS.map(c => c.year).filter(Boolean))].sort((a, b) => b - a);
+  const ys = years();
   const go = btn('', () => solve(pick(f).list), 'go', { style: 'margin-top:22px' });
   const count = () => { const r = pick(f); go.textContent = r.total ? `${r.list.length}問をはじめる（全${r.total}問から）` : 'あてはまる問題がありません'; go.disabled = !r.total; };
   const set = (k, redraw) => x => { f[k] = k === 'n' ? +x : x; if (k === 'subject') f.topic = ''; redraw ? draw('pick', true) : count(); };
-  v.append(el('h1', { style: 'font-size:24px' }, '選んで解く'),
+  v.append(el('h1', { style: 'font-size:24px;margin-bottom:12px' }, '選んで解く'), el('div.seg', { role: 'group', 'aria-label': '選び方' }, [['', '条件で選ぶ'], ['no', '過去問を番号で選ぶ']].map(([k, t]) => btn(t, () => { f.by = k; draw('pick', true); }, 'sg', { 'aria-pressed': String((f.by || '') === k) }))));
+  if (f.by) return byNumber(v, ys);
+  v.append(
     field('出し方', sel([['', 'すべて'], ['weak', '間違えたことのある問題'], ['new', 'まだ解いていない問題']], f.only, set('only'))),
     field('科目', sel([['', 'すべての科目'], ...Object.entries(SUBJECTS).map(([k, s]) => [k, s.name])], f.subject, set('subject', true))));
-  if (f.subject) v.append(field('内容', sel([['', 'すべて'], ...[...topics(f.subject)].sort((a, b) => b[0].startsWith('past|') - a[0].startsWith('past|')).map(([k, n]) => [k, `${k.startsWith('past|') ? '過去問' : lawName(k.replace('|', ':'))} ${k.split('|')[1]}（${n}）`])], f.topic, set('topic'))));
+  if (f.subject) v.append(field('内容', sel([['', 'すべて'], ...[...topics(f.subject)].sort((a, b) => b[0].startsWith('past|') - a[0].startsWith('past|')).map(([k, n]) => [k, `${topicName(k)}（${n}）`])], f.topic, set('topic'))));
   const has = new Set(CARDS.map(c => c.kind));
   v.append(field('問題の種類', sel([['', 'すべて'], ...Object.entries(KINDS).filter(([k]) => has.has(k))], f.kind, set('kind'))));
-  if (years.length) v.append(field('年度', sel([['', 'すべて'], ...years.map(y => [y, `${y}年`])], f.year, set('year'))));
+  if (ys.length) v.append(field('過去問の年度', sel([['', 'すべて'], ...ys.map(y => [y, yearName(y)])], f.year, set('year'))));
   else v.append(el('p.sub', { style: 'margin-top:14px' }, '過去問の資料を設定から読み込むと、ここで年度も選べます。'));
   v.append(field('問題数', sel([[10, '10問'], [20, '20問'], [60, '60問（本試験と同じ数）'], [0, 'すべて']], f.n, set('n'))));
   if (CARDS.some(c => c.stale)) v.append(el('label.check', {}, el('input', { type: 'checkbox', checked: f.stale, onchange: e => { f.stale = e.target.checked; count(); } }), '法改正で答えが変わる問題も出す'));
   v.append(go); count();
 }
 
+/* 年度と番号から選ぶ。押した問題から、その科目の終わりまで順に出る */
+let yr = 0;
+function byNumber(v, ys) {
+  if (!ys.length) return v.append(el('p.sub', { style: 'margin-top:16px' }, '過去問の資料がまだ入っていません。「今日」の右上の「設定」→「資料を読み込む」で kakomon.json を選んでください。'));
+  if (!ys.includes(yr)) yr = ys[0];
+  const all = Object.keys(SUBJECTS).flatMap(k => ofYear(yr, k)), ng = all.filter(c => mark(c) === 'ng');
+  v.append(field('年度', sel(ys.map(y => [y, yearName(y)]), yr, x => { yr = +x; draw('pick', true); })), el('p.sub', { style: 'margin-top:12px' }, '番号を押すと、その問題から科目の終わりまで順に出ます。途中でやめても、答えた分は残ります。'),
+    grid(yr, c => solve(ofYear(yr, c.subject).filter(x => x.no >= c.no))),
+    el('div.row', { style: 'margin-top:22px' }, btn(`${era(yr)}を通しで解く（${all.length}問）`, () => solve(all)), ng.length > 0 && btn(`最後に間違えた${ng.length}問`, () => solve(ng))));
+}
+
 /* ---- 進み具合 ---- */
+let of = '';
 function stat(v) {
-  const s = subjects(), n = Object.values(s).reduce((a, o) => a + o.n, 0);
+  const ys = years(); if (of > 0 && !ys.includes(+of)) of = '';
+  const s = subjects(), p = subjects(of), n = Object.values(s).reduce((a, o) => a + o.n, 0);
   v.append(el('h1', { style: 'font-size:24px' }, '進み具合'));
-  v.append(el('section', {}, el('h2', {}, '科目ごとの進み方'), Object.entries(s).map(([k, o]) => el('div.bar', {}, el('div', {}, el('span', {}, SUBJECTS[k].name), el('span.sub.num', {}, `${o.seen} / ${o.all}問`)),
+  v.append(el('section', {}, el('h2', {}, '科目ごとの進み方'), ys.length > 0 && sel([['', 'すべての問題'], ...ys.map(y => [y, `過去問 ${yearName(y)}`]), ['law', '条文問題']], of, x => { of = x; draw('stat', true); }), Object.entries(p).filter(([, o]) => o.all).map(([k, o]) => el('div.bar', {}, el('div', {}, el('span', {}, SUBJECTS[k].name), el('span.sub.num', {}, `${o.seen} / ${o.all}問${of > 0 ? `・最後に正解 ${o.hit}問` : ''}`)),
     el('div.track', {}, el('i.seen', { style: `width:${o.all ? o.seen / o.all * 100 : 0}%` }), el('i.solid', { style: `width:${o.all ? o.solid / o.all * 100 : 0}%` })))),
-    el('div.key', {}, el('span', {}, el('i', { style: 'background:var(--l3)' }), `定着（次の復習まで${SOLID}日以上）`), el('span', {}, el('i', { style: 'background:var(--l1)' }), '一度は解いた'))));
+    el('div.key', {}, el('span', {}, el('i', { style: 'background:var(--l3)' }), `定着（次の復習まで${SOLID}日以上）`), el('span', {}, el('i', { style: 'background:var(--l1)' }), '一度は解いた')), of > 0 && [el('h3.h', {}, `${era(+of)}の問題（押すと中身が見られます）`), grid(+of, openPast)]));
   const sum = Object.entries(s).reduce((a, [k, o]) => o.n ? [a[0] + o.ok / o.n * SUBJECTS[k].n, a[1] + SUBJECTS[k].n] : a, [0, 0]);
   v.append(el('section', {}, el('h2', {}, '最近30日の正答率'), n ? [Object.entries(s).map(([k, o]) => el('div.bar', {}, el('div', {}, el('span', {}, SUBJECTS[k].name), el('span.num', {}, o.n ? `${pct(o.ok, o.n)}%` : 'まだ'), ),
     el('div.track', {}, el('i.solid', { style: `width:${pct(o.ok, o.n)}%` }), el('u', { style: `left:${PASS.each}%` })))),
@@ -83,7 +99,7 @@ function stat(v) {
   v.append(el('section', {}, el('h2', {}, '14日間の時間'), el('div.cols', { role: 'img', 'aria-label': `14日間で${hm(ds.reduce((a, b) => a + b))}` }, ds.map(x => el('i', { style: `height:${x / top * 100}%` }))),
     el('div.colx.num', { 'aria-hidden': 'true' }, ds.map((_, i) => el('span', {}, +str(t - 13 + i).slice(8)))), el('p.sub', { style: 'margin-top:8px' }, `合計 ${hm(ds.reduce((a, b) => a + b))}。一番上が${hm(top)}です。`)));
   const w = weakest();
-  v.append(el('section', {}, el('h2', {}, '苦手な所'), w.length ? el('ul.list', {}, w.map(o => el('li', {}, btn([el('span', {}, `${lawName(o.key.replace('|', ':'))} ${o.key.split('|')[1]}`), el('small.num', {}, `${o.n}問で${o.miss}回間違い。押すと解き直せます`)],
+  v.append(el('section', {}, el('h2', {}, '苦手な所'), w.length ? el('ul.list', {}, w.map(o => el('li', {}, btn([el('span', {}, topicName(o.key)), el('small.num', {}, `${o.n}問で${o.miss}回間違い。押すと解き直せます`)],
     () => solve(pick({ subject: o.c.subject, topic: o.key, only: 'weak', n: 20 }).list), 'item')))) : el('p.sub', {}, '間違えた問題があると、多い順にここへ並びます。')));
 }
 
@@ -102,14 +118,15 @@ function settings() {
         btn('外す', async () => { if (!confirm(`「${p.name}」を外しますか。解いた記録は残ります。`)) return; await dropPack(p.id); await refresh(); settings(); draw(tab, true); })))),
       btn('資料を読み込む', () => ask('.json,application/json', async p => { check(p); await putPack(p); await refresh(); settings(); draw(tab, true); toast(`「${p.name}」を読み込みました`); }), 'btn', { style: 'margin-top:10px' })),
     el('section', {}, el('h2', {}, '学習記録'), el('p.sub', { style: 'margin-bottom:10px' }, '記録はこの端末にだけあります。ときどき書き出しておくと安心です。'), el('div.row', {}, btn('書き出す', () => download(`benrishi-${today()}.json`, dump())),
-      btn('読み込む', () => ask('.json,application/json', o => { if (!confirm('今の学習記録を、ファイルの中身に入れ替えますか。')) return; restore(o); $('#sheet').close(); draw(); toast('学習記録を読み込みました'); })))),
+      btn('読み込む', () => ask('.json,application/json', o => { if (!confirm('今の学習記録を、ファイルの中身に入れ替えますか。')) return; restore(o); applySize(); $('#sheet').close(); draw(); toast('学習記録を読み込みました'); })))),
     el('section', {}, el('h2', {}, '条文の出典'), el('p.sub', {}, '条文は「e-Gov法令検索」のデータを加工して作っています。条文問題は、その文を機械的に穴埋めや○×にしたものです。', el('a', { href: 'https://laws.e-gov.go.jp/', target: '_blank', rel: 'noopener', style: 'color:var(--main)' }, 'e-Gov法令検索')),
       el('p.sub', { style: 'margin-top:8px' }, LAWS.map(l => `${l.name}（${l.asof}）`).join('、') + '。日付は施行時点。')));
 }
 
 /* ---- 起動 ---- */
-load();
+load(); applySize();
 addEventListener('keydown', key);
+document.addEventListener('studied', () => { if (tab !== 'law') draw(tab, true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && drawn && drawn !== today() && $('#quiz').hidden && !$('#sheet').open) draw(); });
 try { await init(); draw(); navigator.storage?.persist?.(); }
 catch (e) { $('#view').replaceChildren(el('h1', { style: 'font-size:22px' }, '開けませんでした'), el('p', {}, e.message), btn('もう一度', () => location.reload(), 'go', { style: 'margin-top:16px' })); }

@@ -1,6 +1,6 @@
 /* 今日の分、選んで解く分、進み具合の計算 */
 import { S, today, num, str, left, day } from './store.js';
-import { CARDS, byId } from './data.js';
+import { CARDS, byId, lawName } from './data.js';
 import { SUBJECTS, FINISH_BEFORE, SOLID } from './config.js';
 import { mix, newPerDay } from './srs.js';
 const live = () => CARDS.filter(c => !c.stale);
@@ -37,6 +37,7 @@ export function weave(due, fresh) {
   while (a.length || b.length) { out.push(...a.splice(0, every || a.length || 1)); if (b.length) out.push(b.shift()); }
   return out;
 }
+export const topicName = k => k.startsWith('past|') ? `過去問 ${k.slice(5)}` : `${lawName(k.replace('|', ':'))} ${k.split('|')[1]}`;
 export const topics = (subject, years) => {
   const m = new Map();
   for (const c of CARDS) if (c.subject === subject && (!years || c.year)) { const k = topicKey(c); m.set(k, (m.get(k) || 0) + 1); }
@@ -60,10 +61,11 @@ export function streak() {
   return n;
 }
 /* 科目ごと。正答率は、最近30日に初めて見せた時の結果だけ（すぐのやり直しは含まない） */
-export function subjects() {
+export function subjects(only) {
   const from = num(today()) - 29, out = {};
-  for (const k in SUBJECTS) out[k] = { all: 0, seen: 0, solid: 0, n: 0, ok: 0 };
-  for (const c of live()) { const o = out[c.subject], s = S.c[c.id]; o.all++; if (s) { o.seen++; if (s[1] >= SOLID) o.solid++; } }
+  const want = c => !only || (only === 'law' ? c.kind !== 'past' : c.year === +only);
+  for (const k in SUBJECTS) out[k] = { hit: 0, all: 0, seen: 0, solid: 0, n: 0, ok: 0 };
+  for (const c of only > 0 ? CARDS : live()) { if (!want(c)) continue; const o = out[c.subject], s = S.c[c.id]; o.all++; if (s) { o.seen++; if (s[3]) o.hit++; if (s[1] >= SOLID) o.solid++; } }
   for (const [d, v] of Object.entries(S.d)) if (num(d) >= from) for (const k in v.s) if (out[k]) { out[k].n += v.s[k][0]; out[k].ok += v.s[k][1]; }
   return out;
 }

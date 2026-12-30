@@ -13,13 +13,24 @@ export function el(tag, a = {}, ...kids) {
 export const btn = (t, f, cls = 'btn', a = {}) => el('button.' + cls, { type: 'button', onclick: f, ...a }, t);
 export const sel = (opts, value, f) => { const s = el('select', { onchange: () => f(s.value) }, opts.map(([v, t]) => el('option', { value: v }, t))); s.value = value; return s; };
 export const field = (t, e) => el('label.field', {}, el('span', {}, t), e);
-export function sheet(title, ...body) {
+/* 小窓。deep で開くと重なり、「戻る」で前の中身（読んでいた所も）に戻る */
+let past = [];
+const put = (title, body) => {
   const d = $('#sheet');
-  d.replaceChildren(el('div.sh', {}, el('div.shh', {}, el('h2', {}, title), btn('閉じる', () => d.close())), ...body));
+  d.replaceChildren(el('div.sh', {}, el('div.shh', {}, past.length && btn('戻る', back) || null, el('h2', {}, title), btn('閉じる', () => d.close())), ...body));
   if (!d.open) d.showModal(); d.scrollTop = 0;
-  d.onclick = e => { if (e.target === d) d.close(); };
-}
+  d.onclick = e => { if (e.target === d) d.close(); }; d.onclose = () => { past = []; };
+};
+function back() { const d = $('#sheet'), [n, y] = past.pop(); d.replaceChildren(n); d.scrollTop = y; }
+export function sheet(title, ...body) { past = []; put(title, body); }
+export function deep(title, ...body) { const d = $('#sheet'); if (d.open) past.push([d.firstChild, d.scrollTop]); put(title, body); }
+/* 開いている小窓の中身だけを入れ替える（前の条・次の条） */
+export const swap = (title, ...body) => put(title, body);
+/* 小窓をいったん閉じて、あとで同じ所に戻す */
+export function hold() { const d = $('#sheet'), n = d.firstChild, y = d.scrollTop, p = past; d.onclose = null; d.close(); past = [];
+  return () => { put('', []); past = p; d.replaceChildren(n); d.scrollTop = y; }; }
 let tm; export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => e.classList.remove('on'), 3200); }
+export const paras = t => el('div.txt', {}, t.split('\n').filter(Boolean).map(x => el('p', {}, x)));
 export const hm = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + '分' : ''}`; };
 export const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 export function download(name, text) {

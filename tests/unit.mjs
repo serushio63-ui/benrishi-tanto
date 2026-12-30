@@ -15,6 +15,18 @@ assert.equal(newPerDay({ unseen: 1000, left: 130, before: 30, due: 118, minutes:
 assert.equal(newPerDay({ unseen: 1000, left: 130, before: 30, due: 500, minutes: 120, secPer: 60 }), 0);
 const m = mix({ a: Array(99).fill('a'), b: Array(99).fill('b') }, { a: 20, b: 10 }, 30); assert.equal(m.filter(x => x === 'a').length, 20);
 assert.equal(mix({ a: ['a'] }, {}, 9).length, 1);
+/* 条文の中のリンク：文は変えず、必ずある条だけを指す */
+import { links, num } from '../js/links.js'; import { readdirSync } from 'fs';
+assert.deepEqual(['百二十一', '二〇', '一八四', '37', '十'].map(num), [121, 20, 184, 37, 10]);
+const to = (t, o = {}) => links(t, { own: 'design', self: '1', ...o }).filter(x => x.ref).map(x => x.ref).join();
+assert.equal(to('第十五条第一項において準用する特許法第三十八条又は第六十八条第三項において準用する特許法第二十五条'), 'design:15,patent:38,patent:25', '元の法律に戻るかもしれない所は付けない');
+assert.equal(to('特許法第三条及び第五条（期間）の規定、第六条'), 'patent:3,patent:5,design:6');
+assert.equal(to('民事訴訟法第九十一条、第九十二条、条約第四条、旧特許法第三条'), '');
+assert.equal(to('特許法の規定による。同法第二十九条の二'), 'patent:29_2');
+assert.equal(to('旧法では五条に規定されていた。二九条の二を参照。', { book: true }), 'design:29_2');
+{ const L = {}, all = []; for (const f of readdirSync(new URL('../data/laws/', import.meta.url))) { const l = JSON.parse(read('data/laws/' + f)); L[l.key] = l; }
+  for (const l of Object.values(L)) for (const a of l.articles) { const st = {}; for (const p of a.p) for (const t of [p[1].join(''), ...p[2].map(i => i[2])]) { const r = links(t, { own: l.key, self: a.n, order: l.articles.map(x => x.n), st }); assert.equal(r.map(x => x.t ?? x).join(''), t); all.push(...r.filter(x => x.ref)); } }
+  assert(all.length > 4000); for (const x of all) { const [k, n] = x.ref.split(':'); assert(L[k].articles.some(a => a.n === n), x.ref); } }
 /* 問題が条文どおりか、条文の側から突き合わせる */
 const cards = JSON.parse(read('data/cards.json')), laws = {}; let checked = 0;
 for (const l of JSON.parse(read('data/laws.json'))) laws[l.key] = JSON.parse(read(`data/laws/${l.key}.json`));
