@@ -5,7 +5,7 @@ import { S, save, today, num, left } from './store.js';
 import { SUBJECTS, KINDS, RETRY_AFTER, TEXTBOOK } from './config.js';
 import { next, WRONG, UNSURE, SURE } from './srs.js';
 import { log } from './plan.js';
-import { lawName, artLabel } from './data.js';
+import { lawName, artLabel, byId } from './data.js';
 import { openArticle } from './laws.js';
 import { openPast, pastName, era } from './past.js';
 import { asTf } from './limbs.js';
@@ -54,7 +54,7 @@ function show() {
     const memo = S.m[c.id];
     after.append(el('div', {}, el('h2' + (ok ? '.ok' : i < 0 ? '' : '.ng'), {}, ok ? '正解' : i < 0 ? '答えを確かめましょう' : '不正解'),
       c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),
-      el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), c.of && btn('もとの問題', () => openPast(c)), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
+      el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), byId.has(c.of) && btn('もとの問題', () => openPast(c)), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
     foot.hidden = false;
     foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));
     foot.querySelector('.go').focus({ preventScroll: true });

@@ -16,7 +16,7 @@ const newest = (a, b) => b.year - a.year || a.no - b.no;
 
 /* その条が解説の根拠になっている問題と、根拠がまだ無い問題のうち同じテーマの物 */
 export function pastOf(ref) {
-  const all = CARDS.filter(c => c.kind === 'past' && c.year), hit = all.filter(c => c.refs.includes(ref)).sort(newest), th = new Set(hit.map(c => c.subject + '|' + c.topic));
+  const all = [...CARDS.filter(c => c.kind === 'past' && c.year), ...LIMBS.filter(c => !byId.has(c.of))], hit = all.filter(c => c.refs.includes(ref)).sort(newest), th = new Set(hit.map(c => c.subject + '|' + c.topic));
   return { hit, near: all.filter(c => !c.refs.length && th.has(c.subject + '|' + c.topic)).sort(newest) };
 }
 /* 解いた様子。続けて正解した数が0なら、最後は間違えている */
@@ -33,7 +33,7 @@ export function openPast(c) {
   if (c.of) c = byId.get(c.of) || c;
   const limbs = LIMBS.filter(x => x.of === c.id), go = list => { const back = hold(); start(list, () => { document.dispatchEvent(new Event('studied')); back(); }); };
   const right = [c.answer, ...(c.also || [])], ans = el('details.reveal', {}, el('summary', {}, '答えと解説を見る'),
-    el('p', {}, el('b', {}, `正解は${right.map(k => k + 1).join('と')}`)), whys(c),
+    el('p', {}, el('b', {}, `正解は${c.tf ? c.choices[c.answer] : right.map(k => k + 1).join('と')}`)), whys(c),
     el('div.row', {}, c.refs.map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
   deep(pastName(c), el('div.tags', {}, el('span', {}, c.topic), el('span', {}, SAY[mark(c)]), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.rev && el('span', {}, '改題（今の法律に合わせた形）'), c.check && el('span.w', {}, '解説は要確認')),
     c.lead && el('p.lead', {}, words(c.lead)), el('p.stem', {}, words(c.q)), el('ol.opts', {}, c.choices.map((x, i) => el('li', {}, el('em.num', {}, `${i + 1}`), el('span', {}, words(x))))),

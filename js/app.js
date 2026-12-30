@@ -130,7 +130,7 @@ function settings(done) {
       S.set.exam = exam.value; S.set.minutes = m; save(); $('#sheet').close(); draw(tab, true); toast('設定を保存しました');
     }, 'go', { style: 'margin-top:16px' }),
     el('section', {}, el('h2', {}, '過去問や青本などの資料'), el('p.sub', {}, '資料はこの端末にだけ置かれます。iCloud Driveなどの1つのフォルダに入れておくと、まとめて新しくできます。変わっていない資料は飛ばします。'),
-      el('ul.list', {}, PACKS.map(p => el('li', { style: 'display:flex;align-items:center;gap:10px;padding:6px 0' }, el('span', { style: 'flex:1;min-width:0' }, p.name, el('small', {}, `${p.cards?.length || 0}問・文書${p.docs?.length || 0}件${p.books?.length ? `・本の解説${p.books.length}問ぶん` : ''}`)),
+      el('ul.list', {}, PACKS.map(p => el('li', { style: 'display:flex;align-items:center;gap:10px;padding:6px 0' }, el('span', { style: 'flex:1;min-width:0' }, p.name, el('small', {}, `${p.cards?.length || 0}問・文書${p.docs?.length || 0}件${p.limbs?.length ? `・○×${p.limbs.length}肢` : ''}${p.books?.length ? `・本の解説${p.books.length}問ぶん` : ''}`)),
         btn('外す', async () => { if (!confirm(`「${p.name}」を外しますか。解いた記録は残ります。`)) return; await dropPack(p.id); await refresh(); settings(); draw(tab, true); }, 'btn', { style: 'flex:none;width:auto;padding:0 16px' })))),
       el('div.row', { style: 'margin-top:10px' }, 'webkitdirectory' in HTMLInputElement.prototype && btn('フォルダごと更新', () => take(true)), btn('資料を選ぶ', () => take(false))), said(done)),
     el('section', {}, el('h2', {}, '学習記録'), el('p.sub', { style: 'margin-bottom:10px' }, '記録はこの端末にだけあります。ときどき書き出しておくと安心です。'), el('div.row', {}, btn('書き出す', () => download(`benrishi-${today()}.json`, dump())),

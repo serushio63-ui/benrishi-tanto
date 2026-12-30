@@ -5,6 +5,7 @@
      cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0, also:[1]（正解が2つある時の、もう1つ）,
               why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
      docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }],
+     limbs:[{ id:'past.2016.tokujitsu.12#ｲ'（もとの問題のid#肢）, subject, topic, year, no, q, answer:0（○）か1（×）, why, refs }]（1肢だけの過去問。もとの問題が無くてもよい。同じ肢がもうあれば、解説の無い時だけ補う）,
      books:[{ of:'past.2025.tokujitsu.1'（どの過去問か）, title:'上巻 1〜3ページ', why:'1 ×　…'（肢ごと）, refs }] }
    books に q・choices・answer もあれば、本が法改正に合わせて直した問題（改題）として入れ替え、印（rev）を付ける。
    books は手持ちの本の解説。まだ解説の無い過去問では解説の代わりに、ある過去問では並べて見せる */
@@ -31,6 +32,9 @@ export async function refresh() {
     if (NOWHY.test(c.why || '')) { c.why = b.why; c.from = b.title; } else c.book = b;
     if (!c.refs.length) c.refs = b.refs || []; }
   LIMBS = CARDS.filter(c => c.kind === 'past' && c.year).flatMap(split); for (const c of LIMBS) byId.set(c.id, c);
+  for (const p of PACKS) for (const l of p.limbs || []) { const had = byId.get(l.id);
+    if (!had) { const c = { ...l, kind: 'limb', tf: true, of: l.id.split('#')[0], limb: l.id.split('#')[1], lead: '次の記述は正しいか。', choices: ['○', '×'], refs: l.refs || [], from: p.name }; LIMBS.push(c); byId.set(c.id, c); }
+    else if (had.bare && had.answer === l.answer) Object.assign(had, { why: l.why, refs: l.refs?.length ? l.refs : had.refs, bare: undefined, from: p.name }); }
   for (const p of PACKS) for (const d of p.docs || []) for (const r of d.refs || (d.ref ? [d.ref] : [])) docs.set(r, [...(docs.get(r) || []), d]);
 }
 export const docsOf = ref => docs.get(ref) || [];
@@ -54,6 +58,8 @@ export function check(p) {
     if (typeof c.q !== 'string' || !Array.isArray(c.choices) || c.choices.length < 2 || !Number.isInteger(c.answer) || !(c.answer in c.choices) || (c.also && !(Array.isArray(c.also) && c.also.every(i => i in c.choices)))) bad(at + '問題文・選択肢・答えの形が違います');
     if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
   });
+  if (!Array.isArray(p.limbs || [])) bad('limbs の形が違います');
+  (p.limbs || []).forEach((c, i) => { if (!/^[^#]+#[ｲﾛﾊﾆﾎ1-5]$/.test(c?.id) || !SUBJECTS[c.subject] || typeof c.q !== 'string' || ![0, 1].includes(c.answer) || typeof c.why !== 'string' || (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef)))) bad(`${i + 1}件目の肢の形が違います`); });
   (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
   (p.books || []).forEach((b, i) => { if (typeof b?.of !== 'string' || typeof b.title !== 'string' || typeof b.why !== 'string' || (b.q !== undefined && !(typeof b.q === 'string' && Array.isArray(b.choices) && b.choices.length === 5 && b.answer in b.choices)) || (b.refs && !(Array.isArray(b.refs) && b.refs.every(okRef)))) bad(`${i + 1}件目の本の解説の形が違います`); });
   return p;
