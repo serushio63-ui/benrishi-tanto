@@ -76,6 +76,7 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
+        if x < 25 and re.fullmatch(r'[(（]\s*[ロ口]\s*[)）]\s*[(（]?[ロ口][)）]?', t): t = '(ロ) ' + shape(n, side, r[1])      # 印が肢の字に重なって読まれた時
         if x < 25 and (g := re.fullmatch(r'([1-5]) ([0Oo○〇×]) \d{1,3}', t)): t = g[1] + ' ' + MARK[g[2]]
         if x < 25 and (g := re.fullmatch(r'([(（]\s*\S\s*[)）]|[1-5]) (?:\d )?[●◯◎]', t)): t = g[1] + ' ' + {'×': '×'}.get(shape(n, side, r[1]), '○')
         if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])\W*(?:\d{1,3} )?\W*?([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある

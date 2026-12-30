@@ -10,7 +10,8 @@ import json, re, sys, pathlib
 src, out, pid, name, *have = sys.argv[1:]
 root = pathlib.Path(__file__).resolve().parent.parent
 LAW = {'特': 'patent', '特許法': 'patent', '実': 'utility', '実用新案法': 'utility', '意': 'design', '意匠法': 'design', '商': 'trademark', '商標法': 'trademark', '著': 'copyright', '著作権法': 'copyright',
-       '不': 'ucpa', '不競': 'ucpa', '不競法': 'ucpa', '不正競争防止法': 'ucpa', '特施規': 'patent-rule', '特許法施行規則': 'patent-rule', '特施令': 'patent-order', 'PCT': 'pct', '協': 'pct', '特許協力条約': 'pct', '弁理士法': 'attorney', '弁': 'attorney'}
+       '不': 'ucpa', '不競': 'ucpa', '不競法': 'ucpa', '不正競争防止法': 'ucpa', '特施規': 'patent-rule', '特許法施行規則': 'patent-rule', '特施令': 'patent-order', '国願法': 'pct', '国際出願法': 'pct', '特許協力条約に基づく国際出願等に関する法律': 'pct',      # 'pct' は日本の法律。条約（PCT）の条とは別物なので、PCT はつながない
+       '弁理士法': 'attorney', '弁': 'attorney'}
 DEF = {'tokujitsu': 'patent', 'isho': 'design', 'shohyo': 'trademark', 'chofu': 'copyright'}
 known = {}
 for f in (root / 'data/laws').glob('*.json'):

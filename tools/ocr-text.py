@@ -6,7 +6,7 @@ from difflib import SequenceMatcher as SM
 from PIL import Image
 src, W, subj, out, pid, name, imgs, *have = sys.argv[1:]; k = int(W) / 1600
 root = pathlib.Path(__file__).resolve().parent.parent
-KANA = 'ｲﾛﾊﾆﾎ'; LAWS = {'特': 'patent', '特許法': 'patent', '実': 'utility', '実用新案法': 'utility', '意': 'design', '意匠法': 'design', '商': 'trademark', '商標': 'trademark', '商標法': 'trademark', '著': 'copyright', '不競': 'ucpa', '不競法': 'ucpa', 'PCT': 'pct'}
+KANA = 'ｲﾛﾊﾆﾎ'; LAWS = {'特': 'patent', '特許法': 'patent', '実': 'utility', '実用新案法': 'utility', '意': 'design', '意匠法': 'design', '商': 'trademark', '商標': 'trademark', '商標法': 'trademark', '著': 'copyright', '不競': 'ucpa', '不競法': 'ucpa', '国願法': 'pct', '国際出願法': 'pct'}
 DEF = {'tokujitsu': 'patent', 'isho': 'design', 'shohyo': 'trademark'}[subj]
 known = {}
 for f in (root / 'data/laws').glob('*.json'): l = json.loads(f.read_text()); known[l['key']] = {a['n'] for a in l['articles']}
