@@ -7,7 +7,8 @@
      docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }] }  */
 import { SUBJECTS, KINDS } from './config.js';
 import { packs } from './store.js';
-export let CARDS = [], LAWS = [], PACKS = [];
+import { split } from './limbs.js';
+export let CARDS = [], LAWS = [], PACKS = [], LIMBS = [];   // LIMBS は過去問を肢ごとに分けた○×。CARDS には入れない
 export const byId = new Map();
 const docs = new Map(), laws = new Map();
 let base = [];
@@ -22,6 +23,7 @@ export async function refresh() {
   CARDS = [...PACKS.flatMap(p => p.cards || []), ...base];
   byId.clear(); docs.clear();
   for (const c of CARDS) { c.refs ||= c.ref ? [c.ref] : []; byId.set(c.id, c); }
+  LIMBS = CARDS.filter(c => c.kind === 'past' && c.year).flatMap(split); for (const c of LIMBS) byId.set(c.id, c);
   for (const p of PACKS) for (const d of p.docs || []) for (const r of d.refs || (d.ref ? [d.ref] : [])) docs.set(r, [...(docs.get(r) || []), d]);
 }
 export const docsOf = ref => docs.get(ref) || [];

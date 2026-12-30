@@ -18,7 +18,7 @@ main{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top))
 
 /* 下のタブ */
 #tabs{position:fixed;inset:auto 0 0;height:var(--tab);padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line)}
-#tabs button{flex:0 1 136px;font-size:14px;color:var(--sub);position:relative}
+#tabs button{flex:0 1 136px;min-width:0;padding:0;white-space:nowrap;font-size:clamp(11px,3.5vw,14px);color:var(--sub);position:relative}
 #tabs [aria-current]{color:var(--main);font-weight:700}
 #tabs [aria-current]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--main)}
 
@@ -74,6 +74,13 @@ section>h2{font-size:17px;margin-bottom:10px}
 .list li{border-bottom:1px solid var(--line)}
 .list button{display:block;width:100%;text-align:left;padding:12px 0}
 .list small{display:block;color:var(--sub);font-size:13px}
+
+/* ノート、条文の印とメモ */
+.tool{display:flex;gap:8px;margin:10px 0 12px}.tool .btn{flex:1;padding:8px 6px}
+.memo{background:var(--warns);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 14px;white-space:pre-line;line-height:1.6}
+.miss summary{min-height:48px;padding:12px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}.miss summary::after{content:"▾";color:var(--main)}
+.miss[open]{padding-bottom:16px}.miss small{display:block;color:var(--sub);font-size:13px}.miss .txt{margin:8px 0}.miss .row{margin-top:12px}
+.read h3 button{min-height:48px;text-align:left;font-weight:700;font-size:17px;color:var(--main);padding:0}.read+.read{border-top:1px solid var(--line);padding-top:12px}
 
 /* 過去問の番号 */
 .nos{margin-top:20px}.nos h3{font-size:15px;margin-bottom:8px}

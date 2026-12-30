@@ -2,13 +2,14 @@
 import { $, el, btn, sel, field, sheet, toast, hm, pct, download } from './ui.js';
 import { S, load, save, today, num, str, left, dump, restore, putPack, dropPack } from './store.js';
 import { SUBJECTS, KINDS, PASS, SOLID } from './config.js';
-import { init, refresh, CARDS, LAWS, PACKS, check } from './data.js';
-import { todays, weave, pick, topics, streak, subjects, weakest, topicName } from './plan.js';
+import { init, refresh, CARDS, LIMBS, LAWS, PACKS, check } from './data.js';
+import { todays, weave, pick, pickLimbs, topics, streak, subjects, weakest, topicName } from './plan.js';
 import { start, key } from './quiz.js';
 import { lawScreen, applySize } from './laws.js';
+import { noteScreen } from './notes.js';
 import { years, yearName, era, ofYear, grid, openPast, mark } from './past.js';
 
-const TABS = { home: ['今日', home], pick: ['選んで解く', pickScreen], stat: ['進み具合', stat], law: ['条文', lawScreen] };
+const TABS = { home: ['今日', home], pick: ['選んで解く', pickScreen], stat: ['進み具合', stat], law: ['条文', lawScreen], note: ['ノート', noteScreen] };
 let tab = 'home', drawn = '';
 function draw(to = tab, keep) {
   tab = to; drawn = today(); const v = $('#view'); v.replaceChildren();
@@ -29,6 +30,7 @@ function home(v) {
   card.append(el('div.meter', {}, el('i', { style: `width:${Math.min(100, d.ms / max * 100)}%` })), el('p.sub.num', {}, `このアプリで ${hm(d.ms)} ／ 1日の目標 ${hm(max)}`));
   if (n) card.append(btn(d.n ? '続きをはじめる' : '今日の分をはじめる', () => solve(weave(p.due, p.fresh)), 'go'));
   v.append(card);
+  if (LIMBS.length) v.append(btn('すきま時間に、過去問の○×を10問', () => solve(pickLimbs({ n: 10 }).list), 'btn', { style: 'width:100%;margin-top:12px' }));
   const seen = CARDS.filter(c => S.c[c.id]).length, solid = CARDS.filter(c => S.c[c.id]?.[1] >= SOLID).length;
   v.append(el('div.facts', {}, fact(`${streak()}日`, '続けて勉強'), fact(`${solid}問`, '定着した問題'), fact(`${pct(seen, CARDS.length)}%`, 'ひと通り解いた')));
 }
@@ -55,8 +57,8 @@ function pickScreen(v) {
   const go = btn('', () => solve(pick(f).list), 'go', { style: 'margin-top:22px' });
   const count = () => { const r = pick(f); go.textContent = r.total ? `${r.list.length}問をはじめる（全${r.total}問から）` : 'あてはまる問題がありません'; go.disabled = !r.total; };
   const set = (k, redraw) => x => { f[k] = k === 'n' ? +x : x; if (k === 'subject') f.topic = ''; redraw ? draw('pick', true) : count(); };
-  v.append(el('h1', { style: 'font-size:24px;margin-bottom:12px' }, '選んで解く'), el('div.seg', { role: 'group', 'aria-label': '選び方' }, [['', '条件で選ぶ'], ['no', '過去問を番号で選ぶ']].map(([k, t]) => btn(t, () => { f.by = k; draw('pick', true); }, 'sg', { 'aria-pressed': String((f.by || '') === k) }))));
-  if (f.by) return byNumber(v, ys);
+  v.append(el('h1', { style: 'font-size:24px;margin-bottom:12px' }, '選んで解く'), el('div.seg', { role: 'group', 'aria-label': '選び方' }, [['', '条件で選ぶ'], ['no', '過去問の番号'], ['limb', '肢ごとの○×']].map(([k, t]) => btn(t, () => { f.by = k; draw('pick', true); }, 'sg', { 'aria-pressed': String((f.by || '') === k) }))));
+  if (f.by === 'limb') return byLimb(v); if (f.by) return byNumber(v, ys);
   v.append(
     field('出し方', sel([['', 'すべて'], ['weak', '間違えたことのある問題'], ['new', 'まだ解いていない問題']], f.only, set('only'))),
     field('科目', sel([['', 'すべての科目'], ...Object.entries(SUBJECTS).map(([k, s]) => [k, s.name])], f.subject, set('subject', true))));
@@ -68,6 +70,17 @@ function pickScreen(v) {
   v.append(field('問題数', sel([[10, '10問'], [20, '20問'], [60, '60問（本試験と同じ数）'], [0, 'すべて']], f.n, set('n'))));
   if (CARDS.some(c => c.stale)) v.append(el('label.check', {}, el('input', { type: 'checkbox', checked: f.stale, onchange: e => { f.stale = e.target.checked; count(); } }), '法改正で答えが変わる問題も出す'));
   v.append(go); count();
+}
+
+/* 過去問を(ｲ)(ﾛ)(ﾊ)に分けて、1つずつ○×で解く */
+const g = { subject: '', only: '', n: 10 };
+function byLimb(v) {
+  if (!LIMBS.length) return v.append(el('p.sub', { style: 'margin-top:16px' }, '解説の付いた過去問の資料を読み込むと、肢ごとに解けます。「今日」の右上の「設定」→「資料を読み込む」で kakomon.json を選んでください。'));
+  const go = btn('', () => solve(pickLimbs(g).list), 'go', { style: 'margin-top:22px' }), ys = [...new Set(LIMBS.map(c => c.year))].sort((a, b) => b - a);
+  const count = () => { const r = pickLimbs(g); go.textContent = r.total ? `${r.list.length}問をはじめる（全${r.total}問から）` : 'あてはまる問題がありません'; go.disabled = !r.total; }, set = k => x => { g[k] = k === 'n' ? +x : x; count(); };
+  v.append(el('p.sub', { style: 'margin-top:12px' }, `1問の5つの肢を、1つずつ○×で答えます。解説のある${ys.map(era).join('・')}の問題から出ます。一度解いた肢は「今日の分」の復習にも入ります。`),
+    field('出し方', sel([['', 'おまかせ（復習、まだの順）'], ['new', 'まだ解いていない肢'], ['weak', '間違えたことのある肢']], g.only, set('only'))),
+    field('科目', sel([['', 'すべての科目'], ...Object.entries(SUBJECTS).map(([k, s]) => [k, s.name])], g.subject, set('subject'))), field('問題数', sel([[5, '5問'], [10, '10問'], [20, '20問'], [50, '50問'], [0, 'すべて']], g.n, set('n'))), go); count();
 }
 
 /* 年度と番号から選ぶ。押した問題から、その科目の終わりまで順に出る */
@@ -87,7 +100,7 @@ function stat(v) {
   const ys = years(); if (of > 0 && !ys.includes(+of)) of = '';
   const s = subjects(), p = subjects(of), n = Object.values(s).reduce((a, o) => a + o.n, 0);
   v.append(el('h1', { style: 'font-size:24px' }, '進み具合'));
-  v.append(el('section', {}, el('h2', {}, '科目ごとの進み方'), ys.length > 0 && sel([['', 'すべての問題'], ...ys.map(y => [y, `過去問 ${yearName(y)}`]), ['law', '条文問題']], of, x => { of = x; draw('stat', true); }), Object.entries(p).filter(([, o]) => o.all).map(([k, o]) => el('div.bar', {}, el('div', {}, el('span', {}, SUBJECTS[k].name), el('span.sub.num', {}, `${o.seen} / ${o.all}問${of > 0 ? `・最後に正解 ${o.hit}問` : ''}`)),
+  v.append(el('section', {}, el('h2', {}, '科目ごとの進み方'), ys.length > 0 && sel([['', 'すべての問題'], ...ys.map(y => [y, `過去問 ${yearName(y)}`]), ...(LIMBS.length ? [['limb', '過去問の肢ごとの○×']] : []), ['law', '条文問題']], of, x => { of = x; draw('stat', true); }), Object.entries(p).filter(([, o]) => o.all).map(([k, o]) => el('div.bar', {}, el('div', {}, el('span', {}, SUBJECTS[k].name), el('span.sub.num', {}, `${o.seen} / ${o.all}問${of > 0 ? `・最後に正解 ${o.hit}問` : ''}`)),
     el('div.track', {}, el('i.seen', { style: `width:${o.all ? o.seen / o.all * 100 : 0}%` }), el('i.solid', { style: `width:${o.all ? o.solid / o.all * 100 : 0}%` })))),
     el('div.key', {}, el('span', {}, el('i', { style: 'background:var(--l3)' }), `定着（次の復習まで${SOLID}日以上）`), el('span', {}, el('i', { style: 'background:var(--l1)' }), '一度は解いた')), of > 0 && [el('h3.h', {}, `${era(+of)}の問題（押すと中身が見られます）`), grid(+of, openPast)]));
   const sum = Object.entries(s).reduce((a, [k, o]) => o.n ? [a[0] + o.ok / o.n * SUBJECTS[k].n, a[1] + SUBJECTS[k].n] : a, [0, 0]);
@@ -126,6 +139,7 @@ function settings() {
 /* ---- 起動 ---- */
 load(); applySize();
 addEventListener('keydown', key);
+document.addEventListener('marked', () => { if (tab === 'note') draw(tab, true); });
 document.addEventListener('studied', () => { if (tab !== 'law') draw(tab, true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && drawn && drawn !== today() && $('#quiz').hidden && !$('#sheet').open) draw(); });
 try { await init(); draw(); navigator.storage?.persist?.(); }

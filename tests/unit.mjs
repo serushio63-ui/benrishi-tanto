@@ -27,6 +27,12 @@ assert.equal(to('旧法では五条に規定されていた。二九条の二を
 { const L = {}, all = []; for (const f of readdirSync(new URL('../data/laws/', import.meta.url))) { const l = JSON.parse(read('data/laws/' + f)); L[l.key] = l; }
   for (const l of Object.values(L)) for (const a of l.articles) { const st = {}; for (const p of a.p) for (const t of [p[1].join(''), ...p[2].map(i => i[2])]) { const r = links(t, { own: l.key, self: a.n, order: l.articles.map(x => x.n), st }); assert.equal(r.map(x => x.t ?? x).join(''), t); all.push(...r.filter(x => x.ref)); } }
   assert(all.length > 4000); for (const x of all) { const [k, n] = x.ref.split(':'); assert(L[k].articles.some(a => a.n === n), x.ref); } }
+/* 肢ごとの○×：5つそろわない物は分けない。○×と理由は解説のとおり */
+import { split } from '../js/limbs.js';
+const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: ['design:3', 'design:3_2'], q: '意匠権に関し、次の(ｲ)～(ﾎ)のうち、誤っているものは、いくつあるか。\nただし書き。\n(ｲ) あ\nつづき\n(ﾛ) い\n(ﾊ) う\n(ﾆ) え\n(ﾎ) お', choices: ['１つ', '２つ', '３つ', '４つ', '５つ'], answer: 0, why: '(ｲ) ○　3条の2による。\n(ﾛ) ×　理由\n(ﾊ) ○　理由\n(ﾆ) ○　理由\n(ﾎ) ○　理由' };
+const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
+assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
+assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
 /* 問題が条文どおりか、条文の側から突き合わせる */
 const cards = JSON.parse(read('data/cards.json')), laws = {}; let checked = 0;
 for (const l of JSON.parse(read('data/laws.json'))) laws[l.key] = JSON.parse(read(`data/laws/${l.key}.json`));
