@@ -14,6 +14,7 @@ KJ = str.maketrans('口八二本', 'ロハニホ')
 def fixes(t):
     """よく出る読みちがい"""
     t = re.sub(r'(意匠|商標|発明|考案|標章|商品|役務|物品|著作物|著作者|営業|製品|出願)([口八二])(?=[、。はがをにのとでも（）「」・：→⇒①-⑳]|及び|又は|若しく|並びに|について|から|自体|$)', lambda m: m[1] + m[2].translate(KJ), t)
+    t = re.sub(r'(?<![窓入出人開河火間糸])口(?![頭座述授語径部調腔])', 'ロ', t)
     return re.sub(r'I{4,}(?=部)', 'III', t.replace('ジュネープ', 'ジュネーブ').replace('ウェプ', 'ウェブ'))
 def tidy(t):
     t = nk(t).replace('~', '～'); t = re.sub(r'(?<=\d)\. ?(?=\d)', '.', t)
@@ -75,6 +76,7 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
+        if x < 25 and (g := re.fullmatch(r'([1-5]) ([0Oo○〇×]) \d{1,3}', t)): t = g[1] + ' ' + MARK[g[2]]
         if x < 25 and (g := re.fullmatch(r'([(（]\s*\S\s*[)）]|[1-5]) (?:\d )?[●◯◎]', t)): t = g[1] + ' ' + {'×': '×'}.get(shape(n, side, r[1]), '○')
         if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])\W*(?:\d{1,3} )?\W*?([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある
         m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
@@ -117,6 +119,7 @@ def question(rows):
         if limbs and c and x < 60 and len(re.sub(r'\s', '', t)) <= 9 * len(c) + 2:
             ch += [(int(a), f"{'１２３４５'[int(b) - 1]}つ" if b else n or p) for a, b, n, p in c]; continue
         m = LIMB.match(nk(t)) if x < 14 else None
+        if m and re.match(r'\s*(のうち|に|の中)', m[2] or m[4] or ''): m = None      # 問題文の「(イ)～(ホ)のうち」が、行の頭に来た時
         if m and (m[1] and len(limbs) < 5 or m[3] and int(m[3]) == len(limbs) + 1): limbs.append(tidy(m[2] if m[1] else m[4])); kind = bool(m[1]); continue
         if limbs: limbs[-1] += tidy(t)
         elif not stem or x >= 14: stem.append(tidy(t))
@@ -160,7 +163,7 @@ if __name__ == '__main__':
         if y and (len(w) == 5 or free or len(w) == 4 and w[0][4]):
             lab = [f'({x})' for x in KANA] if w and w[0][4] else list('12345')
             if free: note = freely(it['w'])
-            half = lambda c: re.sub(r'(?<=.)([①-⑳])', r'　\1', c) if '①' <= c[0] <= '⑳' else re.sub(r'[(（](.)[)）]', lambda m: '(' + dict(zip('イロハニホ木二口八', 'ｲﾛﾊﾆﾎﾎﾆﾛﾊ')).get(m[1], m[1]) + ')', c)
+            half = lambda c: re.sub(r'(?<=.)([①-⑳])', r'　\1', c) if '①' <= c[0] <= '⑳' else re.sub(r'[(（](.)[)）]', lambda m: '(' + dict(zip('イロハニホ木二口八=', 'ｲﾛﾊﾆﾎﾎﾆﾛﾊﾆ')).get(m[1], m[1]) + ')', c)
             new = [] if p and not y[2] else ['?' + x for x in [HALF(x) for x in q[0]] + [f'({a}){b}' for a, b in zip(KANA, q[2])]] + ['-' + half(c) for c in q[1]]
             doc.append('\n'.join([f"@{cid} | {name} {it['page']}〜{it.get('end') or it['page']}ページ | {it['topic']} | {','.join(map(str, it['ans'] or []))}{' | 改' if y[2] else ''}{' | 文' if free else ''}{' | ucpa' if '不正' in it.get('law', '') else ''}", *new,
               *(l for a, x in zip(lab, w) for l in [f'{a} {x[1]}　{x[2]}', *x[3]]), *note]))

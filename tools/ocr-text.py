@@ -17,6 +17,7 @@ KJ = str.maketrans('口八二本', 'ロハニホ')
 def fixes(t):
     """よく出る読みちがい"""
     t = re.sub(r'(意匠|商標|発明|考案|標章|商品|役務|物品|著作物|著作者|営業|製品|出願)([口八二])(?=[、。はがをにのとでも（）「」・：→⇒①-⑳]|及び|又は|若しく|並びに|について|から|自体|$)', lambda m: m[1] + m[2].translate(KJ), t)
+    t = re.sub(r'(?<![窓入出人開河火間糸])口(?![頭座述授語径部調腔])', 'ロ', t)
     return re.sub(r'I{4,}(?=部)', 'III', t.replace('ジュネープ', 'ジュネーブ').replace('ウェプ', 'ウェブ'))
 def tidy(t):
     t = nk(t).replace('·', '・').replace('(', '（').replace(')', '）').replace(':', '：').replace('?', '？').replace('⇨', '⇒').replace(';', '；').replace('~', '～').replace('*', '＊')
