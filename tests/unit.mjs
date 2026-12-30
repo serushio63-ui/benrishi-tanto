@@ -69,5 +69,13 @@ for (const c of cards) {
   }
   checked++;
 }
+/* 「今日の記録」へ送る1日分：時間帯のまとめ方、つなぐ内容の確かめ、つないだ日より前は送らない */
+{ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const { log } = await import('../js/plan.js'), st = await import('../js/store.js'), k = await import('../js/link.js'), M = 6e4, T = Date.now(), c = { id: 'x', kind: 'term', subject: 'isho' }, d = st.day();
+  log(c, true, true, M, false, T); log(c, false, false, M, false, T + 3 * M); log(c, true, false, 9 * M, true, T + 30 * M);
+  assert.deepEqual(d.t, [[T - M, T + 3 * M, 2 * M], [T + 27 * M, T + 30 * M, 3 * M]]); assert.equal(d.ms, 5 * M); assert.equal(d.n, 2);
+  const url = 'https://script.google.com/macros/s/A_b-1/exec', key = 'in-' + 'a1'.repeat(18); assert.deepEqual(k.split(` ${url}#${key}\n`), { url, key });
+  for (const t of ['', url, `${url}#${'a1'.repeat(18)}`, `https://evil.example/exec#${key}`, `https://script.google.com.evil.jp/a/exec#${key}`]) assert.equal(k.split(t), null, t);
+  st.S.d['2000-01-01'] = { n: 1, ok: 1, ms: M }; k.L.since = st.today(); assert.deepEqual(k.waiting(), [{ day: st.today(), ms: 5 * M, n: 2, ok: 1, t: d.t }]); k.L.sent[st.today()] = JSON.stringify(k.waiting()[0]); assert.deepEqual(k.waiting(), []); }
 assert.equal(read('sw.js'), made(), 'sw.js が古い。node tools/build.mjs を動かす');
 console.log(`ok（条文問題 ${checked}問を照合）`);

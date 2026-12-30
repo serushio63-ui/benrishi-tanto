@@ -7,6 +7,7 @@ import { todays, weave, pick, pickLimbs, source, topics, pool, streak, subjects,
 import { start, key } from './quiz.js';
 import { lawScreen, applySize } from './laws.js';
 import { noteScreen } from './notes.js';
+import * as link from './link.js';
 import { years, yearName, era, ofYear, grid, openPast, mark } from './past.js';
 
 const TABS = { home: ['今日', home], pick: ['選んで解く', pickScreen], stat: ['進み具合', stat], law: ['条文', lawScreen], note: ['ノート', noteScreen] };
@@ -16,13 +17,14 @@ function draw(to = tab, keep) {
   $('#tabs').replaceChildren(...Object.entries(TABS).map(([k, [t]]) => btn(t, () => draw(k), 'tab', k === tab ? { 'aria-current': 'page' } : {})));
   TABS[tab][1](v); if (!keep) scrollTo(0, 0);
 }
-const solve = list => start(list, () => draw(tab, true));
+const solve = list => start(list, () => { draw(tab, true); link.send(); });
 
 /* ---- 今日 ---- */
 function home(v) {
   const p = todays(), d = S.d[today()] || { n: 0, ok: 0, ms: 0 }, np = p.past.due.length + p.past.fresh.length, nb = p.basic.due.length + p.basic.fresh.length, n = np + nb, l = left(), max = S.set.minutes * 60000;
   v.append(el('div.days', {}, el('div', {}, l > 0 ? ['試験まで ', el('b.num', {}, l), ' 日'] : l === 0 ? el('b', { style: 'font-size:34px' }, '今日が試験日') : '試験日が過ぎています'), btn('設定', () => settings())), calendar());
   if (!S.set.examFixed) v.append(el('p.sub', {}, `試験日は仮の ${jp(S.set.exam)} です。公告が出たら設定で直せます。`));
+  if (navigator.standalone === false) v.append(el('p.sub', {}, 'ブラウザで開いています。学習記録は、ホーム画面のアイコンから開いた時とは別になります。'));
   const card = el('div.today', {});
   if (n) card.append(el('h2', {}, d.n ? `あと${n}問で今日の分が終わります` : `今日は${n}問`), el('p.sub', {}, `復習 ${p.past.due.length + p.basic.due.length}問・新しい問題 ${p.past.fresh.length + p.basic.fresh.length}問（目安 ${hm(n * p.sec * 1000)}）`));
   else card.append(el('h2', {}, '今日の分は終わりました'), el('p.sub', {}, p.unseen ? '余力があれば「選んで解く」で先へ進めます。残りの時間は講座や過去問にどうぞ。' : '新しい問題もすべて終わっています。'));
@@ -135,8 +137,22 @@ function settings(done) {
       el('div.row', { style: 'margin-top:10px' }, 'webkitdirectory' in HTMLInputElement.prototype && btn('フォルダごと更新', () => take(true)), btn('資料を選ぶ', () => take(false))), said(done)),
     el('section', {}, el('h2', {}, '学習記録'), el('p.sub', { style: 'margin-bottom:10px' }, '記録はこの端末にだけあります。ときどき書き出しておくと安心です。'), el('div.row', {}, btn('書き出す', () => download(`benrishi-${today()}.json`, dump())),
       btn('読み込む', () => ask('.json,application/json', o => { if (!confirm('今の学習記録を、ファイルの中身に入れ替えますか。')) return; restore(o); applySize(); $('#sheet').close(); draw(); toast('学習記録を読み込みました'); })))),
+    linkSet(),
     el('section', {}, el('h2', {}, '条文の出典'), el('p.sub', {}, '条文は「e-Gov法令検索」のデータを加工して作っています。基本問題は、その文から機械的に作った○×です。', el('a', { href: 'https://laws.e-gov.go.jp/', target: '_blank', rel: 'noopener', style: 'color:var(--main)' }, 'e-Gov法令検索')),
       el('p.sub', { style: 'margin-top:8px' }, LAWS.map(l => `${l.name}（${l.asof}）`).join('、') + '。日付は施行時点。')));
+}
+
+/* 「今日の記録」とつなぐ所 */
+function linkSet() {
+  const box = el('section', {}), msg = el('p.sub', { 'aria-live': 'polite', style: 'margin-top:10px' }), show = () => {
+    const at = link.L.at && new Date(link.L.at); msg.textContent = link.L.error || (at ? `最後に送った時刻：${at.getMonth() + 1}月${at.getDate()}日 ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}` : link.linked() ? 'つながりました。解くと送ります。' : '');
+    box.replaceChildren(el('h2', {}, '「今日の記録」とつなぐ'), el('p.sub', { style: 'margin-bottom:10px' }, link.linked() ? '解いた時間・問題数・正解数を、解き終えた時に自動で送ります。問題の中身やメモは送りません。' : '「今日の記録」の設定の「弁理士アプリ」で「つなぐ内容をコピー」を押してから、下を押してください。'),
+      link.linked() ? el('div.row', {}, btn('いま送る', async () => { msg.textContent = '送っています…'; await link.send(); show(); }), btn('つなぐのをやめる', () => { if (confirm('「今日の記録」へ送るのをやめますか。学習記録は残ります。')) { link.leave(); show(); } }))
+        : btn('コピーした内容でつなぐ', async () => {
+          let t; try { t = await navigator.clipboard.readText(); } catch { msg.textContent = 'コピーした内容を読み取れませんでした。もう一度押して「ペースト」を選んでください。'; return; }
+          msg.textContent = 'つないでいます…'; try { await link.join(t); show(); } catch (e) { msg.textContent = e.message; }
+        }, 'btn.wide'), msg);
+  }; show(); return box;
 }
 
 /* ---- 起動 ---- */
@@ -145,7 +161,7 @@ addEventListener('keydown', key);
 document.addEventListener('marked', () => { if (tab === 'note') draw(tab, true); });
 document.addEventListener('studied', () => { if (tab !== 'law') draw(tab, true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && drawn && drawn !== today() && $('#quiz').hidden && !$('#sheet').open) draw(); });
-try { await init(); draw(); navigator.storage?.persist?.(); }
+try { await init(); draw(); link.init(); navigator.storage?.persist?.(); }
 catch (e) { $('#view').replaceChildren(el('h1', { style: 'font-size:22px' }, '開けませんでした'), el('p', {}, e.message), btn('もう一度', () => location.reload(), 'go', { style: 'margin-top:16px' })); }
 /* 新しい版：裏でひとそろい集まったら入れ替わる。何も開いていなければ、その場で読み直す。解いている間や小窓が開いている間は、次に開いた時 */
 if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) {

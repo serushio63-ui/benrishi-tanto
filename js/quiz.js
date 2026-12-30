@@ -23,7 +23,7 @@ function close() { settle(); $('#quiz').hidden = true; $('#quiz').replaceChildre
 function settle(grade) {
   const p = run?.pending; if (!p) return; run.pending = null;
   const g = p.ok ? (grade ?? UNSURE) : WRONG, id = p.c.id, isNew = !S.c[id];
-  log(p.c, p.ok, isNew, p.ms, p.again); run.ms += Math.min(p.ms, 180000);
+  log(p.c, p.ok, isNew, p.ms, p.again, p.end); run.ms += Math.min(p.ms, 180000);
   if (!p.again) { S.c[id] = next(S.c[id], g, num(today()), left()); if (p.dk) S.c[id][5] = 1; run.n++; if (p.ok) run.ok++; }
   if (p.ok) run.done++; else { run.missed.set(id, p.c.raw || p.c); run.q.splice(Math.min(RETRY_AFTER, run.q.length), 0, { c: p.c, again: true }); }
   if (!save()) toast('端末の空きが足りず、記録を保存できませんでした。設定から書き出してください');
@@ -48,7 +48,7 @@ function show() {
   box.scrollTop = 0;
   function answer(i) {
     document.removeEventListener('visibilitychange', vis);
-    const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, dk: i < 0, ms: Date.now() - t0 - gone }; dk.remove();
+    const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, dk: i < 0, ms: Date.now() - t0 - gone, end: Date.now() }; dk.remove();
     [...ch.children].forEach((b, k) => { b.disabled = true; if (right(k)) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
     if (!c.tf) stem.replaceChildren(...cut(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];

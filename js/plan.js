@@ -88,9 +88,15 @@ export function weakest(n = 5) {
   }
   return [...m.values()].sort((a, b) => b.miss - a.miss).slice(0, n);
 }
+/* 解いていた時間帯 [始め, 終わり, 実際に解いていた長さ]。GAP より間が空いたら分ける。「今日の記録」で、勉強タイマーとの重なりを引くのに使う */
+const GAP = 5 * 60000;
+function span(d, ms, end) {
+  if (!(ms > 0)) return; const t = d.t ||= [], last = t.at(-1), start = Math.round(end - ms);
+  if (last && start - last[1] < GAP && end >= last[1]) { last[1] = Math.round(end); last[2] += Math.round(ms); } else t.push([start, Math.round(end), Math.round(ms)]);
+}
 /* 1回分の記録。やり直し（again）は時間だけ数える */
-export function log(card, ok, isNew, ms, again) {
-  const d = day(); d.ms += Math.min(ms, 180000);
+export function log(card, ok, isNew, ms, again, end = Date.now()) {
+  const d = day(), used = Math.min(ms, 180000); d.ms += used; span(d, used, end);
   if (again) return;
   d.n++; if (ok) d.ok++; if (isNew) { d.nw++; if (!isPast(card)) d.nb = (d.nb || 0) + 1; }     // nb は、新しい問題のうちの基本問題
   const s = d.s[card.subject] ||= [0, 0]; s[0]++; if (ok) s[1]++;
