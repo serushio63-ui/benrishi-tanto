@@ -79,7 +79,7 @@ def explain(rows):
         if x < 25 and re.fullmatch(r'[(（]\s*[ロ口]\s*[)）]\s*[(（]?[ロ口][)）]?', t): t = '(ロ) ' + shape(n, side, r[1])      # 印が肢の字に重なって読まれた時
         if x < 25 and (g := re.fullmatch(r'([1-5]) ([0Oo○〇×]) \d{1,3}', t)): t = g[1] + ' ' + MARK[g[2]]
         if x < 25 and (g := re.fullmatch(r'([(（]\s*\S\s*[)）]|[1-5]) (?:\d )?[●◯◎]', t)): t = g[1] + ' ' + {'×': '×'}.get(shape(n, side, r[1]), '○')
-        if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])\W*(?:\d{1,3} )?\W*?([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある
+        if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])(?:\W*(?:\d{1,3} )?\W*?| [\d\W]{1,6} )([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある
         m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
         if m and x < (62 if m.re.groups == 3 and not (m[1] or m[2]) else 25) and len(out) < 5:
             a, b = MARK.get(m[3], '?'), shape(n, side, r[1])
