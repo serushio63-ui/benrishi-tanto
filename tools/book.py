@@ -44,7 +44,7 @@ for b in re.split(r'\n(?=@)', open(src).read().strip()):
     stem, opts = (c['q'], c['choices']) if c and not rev else ('\n'.join(q), ch)
     assert stem and len(opts) == 5, cid + ' 問題文がない'
     if c and not rev: assert a == c['answer'], (cid, '公式の正答と違う')
-    lead = re.split(r'\n\(ｲ\)', stem)[0]; want = '×' if re.search('誤って|不適切', lead) else '○'; hit = [i for i, x in enumerate(mk) if x == want]; right = opts[a]
+    lead = re.split(r'\n\(ｲ\)', stem)[0]; want = '×' if re.search('誤って|不適切|(該当し|理由が)ない(もの|主張)は、?(どれ|いくつ)', lead) else '○'; hit = [i for i, x in enumerate(mk) if x == want]; right = opts[a]
     if 'いくつ' in lead: ok = right == ('１２３４５'[len(hit) - 1] + 'つ' if hit else 'なし')
     elif '(' in right and len(right) < 12: ok = [KN[i] for i in hit] == re.findall('[ｲﾛﾊﾆﾎ]', right)
     else: ok = hit == [a]

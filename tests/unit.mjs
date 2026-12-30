@@ -31,6 +31,7 @@ assert.equal(to('旧法では五条に規定されていた。二九条の二を
 import { split } from '../js/limbs.js';
 const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: ['design:3', 'design:3_2'], q: '意匠権に関し、次の(ｲ)～(ﾎ)のうち、誤っているものは、いくつあるか。\nただし書き。\n(ｲ) あ\nつづき\n(ﾛ) い\n(ﾊ) う\n(ﾆ) え\n(ﾎ) お', choices: ['１つ', '２つ', '３つ', '４つ', '５つ'], answer: 0, why: '(ｲ) ○　3条の2による。\n(ﾛ) ×　理由\n(ﾊ) ○　理由\n(ﾆ) ○　理由\n(ﾎ) ○　理由' };
 const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
+assert.equal(split({ ...pq, q: '次の(ｲ)～(ﾎ)のうち、「実施」に該当しないものは、いくつあるか。\n(ｲ)a\n(ﾛ)b\n(ﾊ)c\n(ﾆ)d\n(ﾎ)e' })[0].lead, '「実施」に該当するか。');      // ○は「該当する」
 assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
 assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
 /* 解説の無い問題は、正答だけで決まる時に限って分ける */

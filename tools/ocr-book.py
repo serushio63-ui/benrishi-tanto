@@ -39,6 +39,9 @@ def run():
     pages = []
     for n, side, rows in halves():
         head, body, no = [], [], None
+        T = sorted((w for ws, m in rows if 88 < m < 150 for w in ws), key=lambda w: w[0])      # 解説の頭。テーマが2行の時は、行がずれるので、まとめて拾う
+        if len(T) >= 4 and re.fullmatch(r'\d{1,2}', T[0][4].strip()) and re.fullmatch(r'[1-5]([、,][1-5])?', T[-1][4].strip()) and T[-1][0] - T[0][0] > 600 and T[1][0] - T[0][0] < 200 and not any('年度' in w[4] for w in T):
+            head = [T[0][4], T[1][4], ''.join(w[4] for w in sorted(T[2:-1], key=lambda w: w[1])), T[-1][4]]; rows = [(ws, m) for ws, m in rows if not 88 < m < 150]
         for ws, m in rows:
             t = ' '.join(w[4] for w in ws)
             if m > 1290:
@@ -72,6 +75,7 @@ def explain(rows):
     out, mode, note = [], None, []
     for r, side, n in rows:
         x, t = rel(r, side), U.normalize('NFKC', text(r)).strip()
+        if x < 25 and (g := re.fullmatch(r'([(（]\s*\S\s*[)）]|[1-5]) (?:\d )?[●◯◎]', t)): t = g[1] + ' ' + {'×': '×'}.get(shape(n, side, r[1]), '○')
         if g := re.fullmatch(r'([(（]\s*\S{1,2}\s*[)）]|[1-5])\W*(?:\d{1,3} )?\W*?([○〇×])[^\w○×]*', t): t = g[1] + ' ' + g[2]      # 印のそばに、ごみの数字が出る事がある
         m = re.match(r'^(?:[(（]\s*(\S{1,2})\s*[)）]|([1-5lI]))\s*([○〇Oo0×XxΧ✕]?)$', t) or re.match(r'^[(（]\s*(\S{1,2})\s*[)）]()\s*([○〇×])\s*\S.{1,30}$', t) or re.match(r'^()([1-5])\s*([○〇×])\s*\S.{1,30}$', t) or (re.match(r'^()()([○〇×])$', t) if x < 62 else None)
         if m and x < (62 if m.re.groups == 3 and not (m[1] or m[2]) else 25) and len(out) < 5:
