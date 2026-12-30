@@ -50,7 +50,7 @@ export async function openArticle(ref, show = deep) {
   body.append(...tabs.条文());
   const { star, pen, memo } = tools(ref);
   const go = (j, t) => l.articles[j] ? btn(t, () => openArticle(`${key}:${l.articles[j].n}`, swap)) : null;
-  show(`${l.name} ${artLabel(ref)}`, el('p.sub', {}, [a.c, ...a.ch].filter(Boolean).join('／')), el('div.tool', {}, star, pen, sizeBtn()), memo, seg, body, el('div.row', { style: 'margin-top:26px' }, go(i - 1, '前の条'), go(i + 1, '次の条')));
+  show(`${l.name} ${artLabel(ref)}`, el('p.sub', {}, [a.c, ...a.ch].filter(Boolean).join('／')), el('div.tool', {}, star, pen, sizeBtn()), memo, seg, body, el('div.row.nav', {}, go(i - 1, '前の条'), go(i + 1, '次の条')));
 }
 /* 「29の2」「29-2」「第二十九条」ではなく、算用数字だけを番号とみなす */
 export const artNo = s => { const m = s.normalize('NFKC').trim().match(/^第?(\d+)条?((?:[のノ_-]\d+)*)$/); return m && m[1] + m[2].replace(/[のノ-]/g, '_'); };

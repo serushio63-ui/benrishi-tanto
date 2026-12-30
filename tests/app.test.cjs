@@ -10,7 +10,7 @@ const srv = http.createServer((q, s) => { let f = decodeURIComponent(q.url.split
   const ansOf = p => p.evaluate(async () => { const { byId } = await import('./js/data.js'); const q = document.querySelector('.stem').textContent, ch = [...document.querySelectorAll('.ch button')].map(b => b.querySelector('span')?.textContent ?? b.textContent);
     const lead = document.querySelector('.lead')?.textContent; const c = [...byId.values()].filter(c => c.q.replaceAll('［　　］', '\u3000') === q && c.choices.join() === ch.join() && (!c.lead || c.lead === lead) && (c.more || []).join() === [...document.querySelectorAll('.more li')].map(x => x.textContent).join()); return { a: c[0].answer, id: c[0].id, ids: c.map(x => x.id) }; }); /* 違う法律に同じ文の条がある */
   const wide = p => p.evaluate(() => { const w = innerWidth; return [...document.querySelectorAll('main *,#quiz *,#sheet[open] *')].filter(e => e.getBoundingClientRect().right > w + 1).length; });
-  const small = p => p.evaluate(() => [...document.querySelectorAll('button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).length);
+  const small = p => p.evaluate(() => [...document.querySelectorAll('button')].filter(e => { if (!e.offsetParent) return false; const a = getComputedStyle(e, '::after'); return e.getBoundingClientRect().height - (a.position === 'absolute' ? Math.min(0, parseFloat(a.top) || 0) * 2 : 0) < 43.5; }).length);
   const clean = async p => assert(!/undefined|null|NaN|\[object/.test(await p.evaluate(() => document.body.innerText)), '余計な文字が出ている');
   const p = await open(); await shot(p, '1-home'); await clean(p);
   /* 1問目を間違え、数問後にもう一度出て、明日の復習になる */

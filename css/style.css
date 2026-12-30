@@ -8,7 +8,7 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--read);line-break:strict;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:pretty}   /* 本文には付けない。iPhoneでは全部の行が早めに折れる */
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--l2);outline-offset:2px}
@@ -36,6 +36,11 @@ select,input:not([type=checkbox]):not([type=file]),textarea{width:100%;min-heigh
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:16px}
 .sg{flex:1 0 auto;border-radius:9px;padding:6px 10px;font-size:15px;font-weight:600;color:var(--main)}
 .sg[aria-pressed=true]{background:var(--card);color:var(--ink)}
+/* 小窓の中の低いボタン。見た目は32px、押せる範囲は ::after で44px */
+.shh .btn,.tool .btn,.bar1 .btn,.nav .btn,#sheet .sg{position:relative;min-height:32px;padding:3px 14px;font-size:14px;line-height:1.5}
+.shh .btn::after,.tool .btn::after,.bar1 .btn::after,.nav .btn::after,#sheet .sg::after{content:"";position:absolute;inset:-7px 0}
+#sheet .seg{padding:3px;margin-bottom:14px}#sheet .sg{padding:3px 8px}
+.nav{margin-top:22px}
 section{margin-top:32px}
 section>h2{font-size:17px;margin-bottom:10px}
 
@@ -76,7 +81,7 @@ section>h2{font-size:17px;margin-bottom:10px}
 .list small{display:block;color:var(--sub);font-size:13px}
 
 /* ノート、条文の印とメモ */
-.tool{display:flex;gap:8px;margin:10px 0 12px}.tool .btn{flex:1;padding:8px 6px}
+.tool{display:flex;gap:8px;margin:8px 0 14px}
 .memo{background:var(--warns);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 14px;white-space:pre-line;line-height:1.6}
 .miss summary{min-height:48px;padding:12px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px}.miss summary::after{content:"▾";color:var(--main)}
 .miss[open]{padding-bottom:16px}.miss small{display:block;color:var(--sub);font-size:13px}.miss .txt{margin:8px 0}.miss .row{margin-top:12px}
@@ -142,7 +147,7 @@ dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(680p
 dialog:has(.seg){height:86dvh}
 dialog::backdrop{background:#0008}
 .sh{padding:0 20px calc(28px + env(safe-area-inset-bottom))}
-.shh{position:sticky;top:0;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;z-index:1}
+.shh{position:sticky;top:0;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;z-index:1}
 .shh h2{font-size:18px;flex:1;min-width:0}.shh .btn{flex:none}
 #toast{position:fixed;left:20px;right:20px;bottom:calc(var(--tab) + 16px);margin:auto;width:fit-content;max-width:640px;background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 16px;font-size:15px;opacity:0;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
