@@ -130,6 +130,7 @@ section>h2{font-size:17px;margin-bottom:10px}
 .near summary::after,.reveal summary::after{content:"▾";margin-left:.4em}
 .near summary,.reveal summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--main);font-weight:700}
 .reveal .txt{margin:10px 0 14px}
+.txt .pt{font-size:13px;font-weight:700;color:var(--main);margin-top:8px}
 .opts{list-style:none;margin:0;padding:0}.opts li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.opts em{font-style:normal;font-weight:700}
 .law p{margin:0 0 .95em}.law li{margin:0 0 .6em;text-indent:-1em}.law ol+p{margin-top:1.1em}.law .k{padding-left:1em;text-indent:-1em}.law ol{list-style:none;margin:0;padding:0}
 .law .d1{padding-left:2em}.law .d2{padding-left:3em}.law .d3{padding-left:4em}

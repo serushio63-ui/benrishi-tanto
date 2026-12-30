@@ -4,13 +4,15 @@
    { format:'benrishi-pack', id:'tanto-r7', name:'令和7年度 短答', source:'出典',
      cards:[{ id, kind:'past', subject, topic, year:2025, no:1, q, choices:[..5つ], answer:0, also:[1]（正解が2つある時の、もう1つ）,
               why:'解説', refs:['patent:29'], stale:false（法改正で答えが変わる）, check:false（要確認） }],
-     docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }] }  */
+     docs:[{ refs:['patent:29']（ref でもよい。無くてもよい）, title:'青本 第29条', text:'…', note:'注意書き' }],
+     books:[{ of:'past.2025.tokujitsu.1'（どの過去問か）, title:'上巻 1〜3ページ', why:'1 ×　…'（肢ごと）, refs }] }
+   books は手持ちの本の解説。まだ解説の無い過去問では解説の代わりに、ある過去問では並べて見せる */
 import { SUBJECTS, KINDS } from './config.js';
 import { packs } from './store.js';
 import { split } from './limbs.js';
 export let CARDS = [], LAWS = [], PACKS = [], LIMBS = [];   // LIMBS は過去問を肢ごとに分けた○×。CARDS には入れない
 export const byId = new Map();
-const docs = new Map(), laws = new Map();
+const docs = new Map(), laws = new Map(), NOWHY = /^(解説はまだありません|$)/;
 let base = [];
 const get = async u => { const r = await fetch(u); if (!r.ok) throw Error(`${u} を読めませんでした（${r.status}）`); return r.json(); };
 
@@ -23,6 +25,9 @@ export async function refresh() {
   CARDS = [...PACKS.flatMap(p => p.cards || []), ...base];
   byId.clear(); docs.clear();
   for (const c of CARDS) { c.refs ||= c.ref ? [c.ref] : []; byId.set(c.id, c); }
+  for (const p of PACKS) for (const b of p.books || []) { const c = byId.get(b.of); if (!c) continue;
+    if (NOWHY.test(c.why || '')) { c.why = b.why; c.from = b.title; } else c.book = b;
+    if (!c.refs.length) c.refs = b.refs || []; }
   LIMBS = CARDS.filter(c => c.kind === 'past' && c.year).flatMap(split); for (const c of LIMBS) byId.set(c.id, c);
   for (const p of PACKS) for (const d of p.docs || []) for (const r of d.refs || (d.ref ? [d.ref] : [])) docs.set(r, [...(docs.get(r) || []), d]);
 }
@@ -36,7 +41,7 @@ export function check(p) {
   const bad = m => { throw Error(m); };
   if (p?.format !== 'benrishi-pack') bad('資料のファイルではありません');
   if (!p.id || !p.name) bad('資料の id か name がありません');
-  if (!Array.isArray(p.cards || []) || !Array.isArray(p.docs || [])) bad('cards か docs の形が違います');
+  if (!Array.isArray(p.cards || []) || !Array.isArray(p.docs || []) || !Array.isArray(p.books || [])) bad('cards か docs か books の形が違います');
   const ids = new Set();
   (p.cards || []).forEach((c, i) => {
     const at = `${i + 1}問目：`;
@@ -48,6 +53,7 @@ export function check(p) {
     if (c.refs && !(Array.isArray(c.refs) && c.refs.every(okRef))) bad(at + 'refs の形が違います');
   });
   (p.docs || []).forEach((d, i) => { if (typeof d?.text !== 'string' || typeof d.title !== 'string' || (d.ref && !okRef(d.ref)) || (d.refs && !(Array.isArray(d.refs) && d.refs.every(okRef)))) bad(`${i + 1}件目の文書の形が違います`); });
+  (p.books || []).forEach((b, i) => { if (typeof b?.of !== 'string' || typeof b.title !== 'string' || typeof b.why !== 'string' || (b.refs && !(Array.isArray(b.refs) && b.refs.every(okRef)))) bad(`${i + 1}件目の本の解説の形が違います`); });
   return p;
 }
 const okRef = r => typeof r === 'string' && /^[a-z-]+:\d+(_\d+)*$/.test(r) && LAWS.some(l => l.key === r.split(':')[0]);

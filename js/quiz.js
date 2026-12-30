@@ -1,5 +1,5 @@
 /* 問題を解く画面。同じ回の中で、間違えた問題は数問後にもう一度出す */
-import { el, btn, $, toast, paras, hm, pct, sheet, field } from './ui.js';
+import { el, btn, $, toast, paras, hm, pct, sheet, field, whys } from './ui.js';
 import { S, save, today, num, left } from './store.js';
 import { SUBJECTS, KINDS, RETRY_AFTER, TEXTBOOK } from './config.js';
 import { next, WRONG, UNSURE, SURE } from './srs.js';
@@ -48,7 +48,7 @@ function show() {
     if (!c.tf) stem.replaceChildren(...holes(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];
     after.append(el('div', {}, el('h2.' + (ok ? 'ok' : 'ng'), {}, ok ? '正解' : '不正解'),
-      c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), c.why && paras(c.why), c.tf && c.fix && paras(c.src),
+      c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),
       el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), c.of && btn('もとの問題', () => openPast(c)), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
     foot.hidden = false;
     foot.replaceChildren(el('div', {}, ok && !again ? [btn('迷った', () => go(UNSURE)), btn('自信あり', () => go(SURE), 'go')] : btn('次へ', () => go(UNSURE), 'go')));

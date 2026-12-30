@@ -1,5 +1,5 @@
 /* 過去問：年度の名前、条文から探す、番号の表、問題を1つだけ見る小窓 */
-import { el, btn, paras, deep, hold } from './ui.js';
+import { el, btn, deep, hold, whys } from './ui.js';
 import { S } from './store.js';
 import { SUBJECTS, SOLID } from './config.js';
 import { CARDS, LIMBS, byId, artLabel, lawName } from './data.js';
@@ -32,7 +32,7 @@ export function openPast(c) {
   if (c.of) c = byId.get(c.of) || c;
   const limbs = LIMBS.filter(x => x.of === c.id), go = list => { const back = hold(); start(list, () => { document.dispatchEvent(new Event('studied')); back(); }); };
   const right = [c.answer, ...(c.also || [])], ans = el('details.reveal', {}, el('summary', {}, '答えと解説を見る'),
-    el('p', {}, el('b', {}, `正解は${right.map(k => k + 1).join('と')}`)), c.why && paras(c.why),
+    el('p', {}, el('b', {}, `正解は${right.map(k => k + 1).join('と')}`)), whys(c),
     el('div.row', {}, c.refs.map(r => btn(`${lawName(r)} ${artLabel(r)}`, () => openArticle(r)))));
   deep(pastName(c), el('div.tags', {}, el('span', {}, c.topic), el('span', {}, SAY[mark(c)]), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
     c.lead && el('p.lead', {}, c.lead), el('p.stem', {}, c.q), el('ol.opts', {}, c.choices.map((x, i) => el('li', {}, el('em.num', {}, `${i + 1}`), el('span', {}, x)))),

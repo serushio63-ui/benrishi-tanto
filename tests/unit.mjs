@@ -33,6 +33,8 @@ const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: [
 const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
 assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
 assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
+/* 本の解説：肢ごとに並べる。Point の行は前の肢につく */
+{ const s = split({ ...pq, book: { title: '本 1ページ', why: 'ｲﾛﾊﾆﾎ'.split('').map((k, i) => `(${k}) ${i === 1 ? '×' : '○'}　1条\n文\n【Point】\n要点${k}`).join('\n') } }); assert.equal(s[1].book.why, '×　1条\n文\n【Point】\n要点ﾛ'); assert.equal(s[1].why, '理由'); assert.equal(split(pq)[0].book, undefined); }
 /* 問題が条文どおりか、条文の側から突き合わせる */
 const cards = JSON.parse(read('data/cards.json')), laws = {}; let checked = 0;
 for (const l of JSON.parse(read('data/laws.json'))) laws[l.key] = JSON.parse(read(`data/laws/${l.key}.json`));

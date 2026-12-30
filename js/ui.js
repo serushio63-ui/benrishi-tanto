@@ -30,7 +30,9 @@ export const swap = (title, ...body) => put(title, body);
 export function hold() { const d = $('#sheet'), n = d.firstChild, y = d.scrollTop, p = past; d.onclose = null; d.close(); past = [];
   return () => { put('', []); past = p; d.replaceChildren(n); d.scrollTop = y; }; }
 let tm; export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => e.classList.remove('on'), 3200); }
-export const paras = t => el('div.txt', {}, t.split('\n').filter(Boolean).map(x => el('p', {}, x)));
+export const paras = t => el('div.txt', {}, t.split('\n').filter(Boolean).map(x => el(x === '【Point】' ? 'p.pt' : 'p', {}, x === '【Point】' ? 'Point' : x)));
+/* 解説。本から起こした物には本の場所を添え、別に解説がある時は、たたんで並べる */
+export const whys = c => [c.why && paras(c.why), c.from && el('p.sub', {}, `本の解説：${c.from}`), c.book && el('details.reveal', {}, el('summary', {}, `本の解説（${c.book.title}）`), paras(c.book.why))];
 export const hm = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? m % 60 + '分' : ''}`; };
 export const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 export function download(name, text) {

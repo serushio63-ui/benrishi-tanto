@@ -1,5 +1,5 @@
 /* tools/build.mjs が作る。手で直さない */
-const V = 'benrishi-f5736a7ce555';
+const V = 'benrishi-c58b4b3a78b1';
 const FILES = [
  "./",
  "index.html",

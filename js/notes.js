@@ -1,5 +1,5 @@
 /* ノート：間違えた問題と根拠の条文、条文の印とメモ */
-import { el, btn, sel, field, paras, deep, toast, $ } from './ui.js';
+import { el, btn, sel, field, paras, deep, toast, $, whys } from './ui.js';
 import { S, save } from './store.js';
 import { SUBJECTS, KINDS, SOLID } from './config.js';
 import { byId, LAWS, law, lawName, artLabel } from './data.js';
@@ -20,7 +20,7 @@ function entry(c) {
     if (!box.open || box.children.length > 1) return;
     const right = [c.answer, ...(c.also || [])], m = S.m[c.id];
     box.append(el('div', {}, c.kind === 'past' ? el('p', {}, `正解は${right.map(k => k + 1).join('と')}：${right.map(k => c.choices[k]).join('／')}`) : c.kind === 'limb' ? [paras(c.q), el('p', {}, `答えは ${c.choices[c.answer]}`)] : c.kind === 'cap' ? null : paras(c.src || c.q),
-      c.why && paras(c.why), m && el('p.memo', {}, [m.loc, m.t].filter(Boolean).join('\n')),
+      whys(c), m && el('p.memo', {}, [m.loc, m.t].filter(Boolean).join('\n')),
       el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), c.year && btn('問題を見る', () => openPast(c)), btn('解き直す', () => start([c], done)), btn('メモ', () => note(c)))));
   });
   return el('li', {}, box);
