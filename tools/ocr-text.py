@@ -80,7 +80,7 @@ def drills():
                 D = (Q if kind == '問題' else A)[cur]
                 for w in ws:
                     y = re.match(r'^\s*([RHS])\s*(\d+)\s*-\s*(\d+)\s*(?:-\s*(.))?', w[4])
-                    if kind == '問題' and w[0] < 170: D['src'] = D['src'] or w[4]; continue
+                    if kind == '問題' and w[0] < 170: D['src'] = D['src'] or (w[4] if len(w[4].strip()) > 1 else ''); continue
                     D['t'].append(tidy(w[4]))
 drills()
 def order(D):       # 問題の番号より上に、本文の1行目がずれて読まれる事がある（行の高さの違い）。段の頭は rows がまとめる
