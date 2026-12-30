@@ -1,9 +1,9 @@
 :root{--bg:#f3f6f7;--card:#fff;--ink:#15242b;--sub:#53656d;--line:#d5dee1;--main:#0e5a70;--on:#fff;--soft:#dcebee;
 --ok:#17714f;--oks:#dff1e8;--ng:#b0342b;--ngs:#fae6e3;--warn:#7a5200;--warns:#fbefd3;
---l1:#a9cfd8;--l2:#5a9fb0;--l3:#0e5a70;--read:-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+--hy:#ffe684;--hb:#bfe1ff;--hp:#ffcbd9;--l1:#a9cfd8;--l2:#5a9fb0;--l3:#0e5a70;--read:-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;
 --tab:calc(56px + env(safe-area-inset-bottom))}
 @media(prefers-color-scheme:dark){:root{--bg:#10181d;--card:#19242a;--ink:#e7eef0;--sub:#a3b4bb;--line:#304048;--main:#7cc4d6;--on:#0b1a20;--soft:#22363e;
---ok:#74d0a6;--oks:#173528;--ng:#f39a90;--ngs:#41211e;--warn:#edc772;--warns:#3a2f15;--l1:#2d515c;--l2:#4d8c9c;--l3:#8ad3e5}}
+--ok:#74d0a6;--oks:#173528;--ng:#f39a90;--ngs:#41211e;--warn:#edc772;--warns:#3a2f15;--hy:#665411;--hb:#1d4a70;--hp:#6d2d45;--l1:#2d515c;--l2:#4d8c9c;--l3:#8ad3e5}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -122,6 +122,15 @@ section>h2{font-size:17px;margin-bottom:10px}
 .foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
 .foot>div{max-width:640px;margin:0 auto;display:flex;gap:10px}
 .foot .go{flex:1.4}.foot .btn{flex:1;min-height:54px;border-radius:12px}
+
+.dk{display:block;width:100%;margin-top:10px;border-radius:12px;min-height:48px}
+
+/* ハイライト */
+mark{color:inherit}   /* 角は丸めない。折る所ごとに分かれているので、つなぎ目が欠けて見える */
+mark.y,.hlb .y{background:var(--hy)}mark.b,.hlb .b{background:var(--hb)}mark.p,.hlb .p{background:var(--hp)}
+.hlb{position:absolute;left:0;right:0;bottom:100%;display:flex;gap:8px;padding:8px 20px;background:var(--card);border-top:1px solid var(--line)}
+.hlb button{flex:1;border-radius:10px;font-weight:700;border:1px solid var(--line);-webkit-user-select:none;user-select:none}
+.hls{margin-top:22px}.hls h3{font-size:15px;color:var(--main)}
 
 /* 言葉の途中で折らない（js/words.js） */
 .kire :is(.law p,.law li,.txt p,.stem,.lead,.opts span,.ch:not(.tf) span){word-break:keep-all}

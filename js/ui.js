@@ -31,6 +31,8 @@ const put = (title, body) => {
 /* 閉じるまでの遊び（px）。SLACK までは動かさない。FAR まで下げて離すと閉じる（下のボタンの所からは、画面の端が近いので BAR）。
    すばやくはらう時も QUICK は要る。スクロールが止まった直後（REST ミリ秒）は、続けて読んでいるとみて閉じない */
 const SLACK = 24, FAR = 150, BAR = 48, QUICK = 90, REST = 350;
+/* 文を選んでいる間は、はらう操作をしない */
+const picking = () => { const g = getSelection(); return !!g && !g.isCollapsed; };
 let pulls;
 function pull(d) {
   if (pulls) return; pulls = true; let s = null, moved = -REST;
@@ -38,17 +40,18 @@ function pull(d) {
   const enough = ms => s.way === 'down' && s.dy > Math.abs(s.dx) * 1.5 && (s.dy > (s.bar ? BAR : FAR) || (s.dy > QUICK && s.dy / ms > .8));
   d.addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
   d.addEventListener('touchstart', e => {
-    const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea')) return over();
+    const t = e.touches[0]; if (e.touches.length > 1 || e.target.closest('input,select,textarea,.hlb') || picking()) return over();
     s = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, at: e.timeStamp, calm: performance.now() - moved > REST, bar: !!e.target.closest('.shb'), any: !!e.target.closest('.shh,.shb'), way: '' };
   }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (!s) return; if (e.touches.length > 1) return over();
     s.dx = e.touches[0].clientX - s.x; s.dy = e.touches[0].clientY - s.y;
     if (!s.way) {
-      if (!s.dx && !s.dy) return;
+      if (Math.abs(s.dx) < 3 && Math.abs(s.dy) < 3) return;               // 長押しの指のふるえで、文を選ぶのを止めてしまわない
+      if (picking() || e.timeStamp - s.at > 450) return over();            // 長押し（文を選ぶ）
       s.way = Math.abs(s.dx) > Math.abs(s.dy) ? (d.querySelector('.seg') && s.x > 24 ? 'side' : 'none') : s.dy > 0 && (s.any || (d.scrollTop <= 0 && s.calm)) && !d.querySelector('textarea') ? 'down' : 'none';
     }
-    if (s.way === 'none') return; if (e.cancelable) e.preventDefault();
+    if (s.way === 'none') return; if (e.cancelable) e.preventDefault(); if (picking()) return over();
     if (s.way === 'down') { d.style.transform = `translateY(${Math.max(0, s.dy - SLACK) * .7}px)`; d.classList.toggle('let', enough(Infinity)); }
   }, { passive: false });
   d.addEventListener('touchend', e => {

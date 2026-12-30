@@ -33,6 +33,11 @@ const pq = { id: 'p1', kind: 'past', subject: 'isho', year: 2024, no: 2, refs: [
 const sp = split(pq); assert.deepEqual(sp.map(x => x.answer), [0, 1, 0, 0, 0]); assert.equal(sp[0].q, 'あ\nつづき'); assert.deepEqual(sp[0].refs, ['design:3_2']); assert.equal(sp[1].id, 'p1#ﾛ'); assert.equal(sp[0].lead, '意匠権に関し、次の記述は正しいか。\nただし書き。');
 assert.deepEqual(split({ ...pq, why: '解説はまだありません。' }), []); assert.deepEqual(split({ ...pq, why: pq.why.split('\n').slice(1).join('\n') }), []);
 assert.equal(split({ ...pq, q: '次のうち、正しいものはどれか。', choices: ['a', 'b', 'c', 'd', 'e'], why: '1 ×　x\n2 ×　x\n3 ×　x\n4 ○　x\n5 ×　x' })[3].q, 'd');
+/* ハイライト：重ねた時、本文がずれた時 */
+import { paintOver, find } from '../js/hl.js';
+{ const t = 'あいうえおかきくけこ', on = (a, s, e, c) => paintOver(a, s, e, c, t), y = on([], 2, 6, 'y'); assert.deepEqual(y, [[2, 6, 'y', 'うえおか']]);
+  assert.deepEqual(on(y, 4, 8, 'y'), [[2, 8, 'y', 'うえおかきく']]); assert.deepEqual(on(y, 3, 4, 'b'), [[2, 3, 'y', 'う'], [3, 4, 'b', 'え'], [4, 6, 'y', 'おか']]); assert.deepEqual(on(y, 0, 4, null), [[4, 6, 'y', 'おか']]); assert.deepEqual(on(y, 0, 9, null), []);
+  assert.deepEqual(find(y[0], 'んん' + t), [4, 8]); assert.equal(find(y[0], 'んん'), null); assert.deepEqual(paintOver(y, 0, 1, 'b', 'んん'), [[0, 1, 'b', 'ん'], y[0]]); }
 /* 折る所：句読点や閉じかっこの前、言葉や条番号の途中では折らない */
 import { cuts } from '../js/words.js';
 { const cut = t => { const c = [...cuts(t)].sort((a, b) => a - b); return [0, ...c].map((x, i) => t.slice(x, c[i])); };

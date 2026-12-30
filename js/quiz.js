@@ -22,7 +22,7 @@ function settle(grade) {
   const p = run?.pending; if (!p) return; run.pending = null;
   const g = p.ok ? (grade ?? UNSURE) : WRONG, id = p.c.id, isNew = !S.c[id];
   log(p.c, p.ok, isNew, p.ms, p.again); run.ms += Math.min(p.ms, 180000);
-  if (!p.again) { S.c[id] = next(S.c[id], g, num(today()), left()); run.n++; if (p.ok) run.ok++; }
+  if (!p.again) { S.c[id] = next(S.c[id], g, num(today()), left()); if (p.dk) S.c[id][5] = 1; run.n++; if (p.ok) run.ok++; }
   if (p.ok) run.done++; else { run.missed.set(id, p.c); run.q.splice(Math.min(RETRY_AFTER, run.q.length), 0, { c: p.c, again: true }); }
   if (!save()) toast('端末の空きが足りず、記録を保存できませんでした。設定から書き出してください');
 }
@@ -36,20 +36,21 @@ function show() {
   document.addEventListener('visibilitychange', vis);
   const stem = el('p.stem', {}, cut(c.q)), after = el('div.ans', { 'aria-live': 'polite' }), foot = el('div.foot', { hidden: true });
   const ch = el('div.ch' + (c.tf ? '.tf' : ''), {}, c.choices.map((x, i) => btn(c.tf ? x : [el('em.num', {}, `${i + 1}`), el('span', {}, words(x))], () => answer(i), 'c', c.tf ? { 'aria-label': c.of ? x : i ? '誤り' : '正しい' } : {})));
+  const dk = btn('分からない', () => answer(-1), 'btn.dk');       // 当てずっぽうを正解にしないため。記録は間違いと同じ扱いで、明日また出る
   const ref = c.refs[0];
   box.replaceChildren(
     el('div.qtop', {}, btn('中断', close), el('div.meter', {}, el('i', { style: `width:${pct(run.done, run.total)}%` })), el('span.sub.num', {}, `${run.done}/${run.total}`)),
     el('div.q', {}, el('div.tags', {}, el('span', {}, SUBJECTS[c.subject].name), el('span', {}, KINDS[c.kind]), c.year && el('span.num', {}, `${era(c.year)} 第${c.no}問${c.limb ? `(${c.limb})` : ''}`), c.kind !== 'cap' && ref && el('span', {}, lawName(ref)),
       again && el('span.w', {}, 'もう一度'), c.stale && el('span.w', {}, '法改正で答えが変わる問題'), c.check && el('span.w', {}, '解説は要確認')),
-      c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, after), foot);
+      c.lead && el('p.lead', {}, words(c.lead)), c.tf && !c.of && el('p.lead', {}, '条文の記述として正しいか。'), stem, c.more && el('ul.more', {}, c.more.map(x => el('li', {}, x))), ch, dk, after), foot);
   box.scrollTop = 0;
   function answer(i) {
     document.removeEventListener('visibilitychange', vis);
-    const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, ms: Date.now() - t0 - gone };
+    const right = k => k === c.answer || !!c.also?.includes(k), ok = right(i); run.pending = { c, again, ok, dk: i < 0, ms: Date.now() - t0 - gone }; dk.remove();
     [...ch.children].forEach((b, k) => { b.disabled = true; if (right(k)) b.classList.add('ok'); else if (k === i) b.classList.add('ng'); });
     if (!c.tf) stem.replaceChildren(...cut(c.q, c.choices[c.answer]));
     const memo = S.m[c.id];
-    after.append(el('div', {}, el('h2.' + (ok ? 'ok' : 'ng'), {}, ok ? '正解' : '不正解'),
+    after.append(el('div', {}, el('h2' + (ok ? '.ok' : i < 0 ? '' : '.ng'), {}, ok ? '正解' : i < 0 ? '答えを確かめましょう' : '不正解'),
       c.also && el('p', {}, `正解は${[c.answer, ...c.also].map(k => k + 1).join('と')}（公式の発表）`), c.fix && el('p', {}, c.fix), c.of && el('p', {}, `答えは ${c.choices[c.answer]}`), c.tf && !c.of && !ok && !c.fix && el('p', {}, '条文のとおりの記述です'), whys(c), c.tf && c.fix && paras(c.src),
       el('div.row', {}, c.refs.map(r => btn(`${artLabel(r)}を読む`, () => openArticle(r))), c.of && btn('もとの問題', () => openPast(c)), btn(memo ? 'メモを開く' : 'メモと教材', () => note(c)))));
     foot.hidden = false;
@@ -70,12 +71,13 @@ function finish() {
   $('#quiz').replaceChildren(el('div.q', { style: 'padding-top:calc(48px + env(safe-area-inset-top))' },
     el('h1', { style: 'font-size:28px' }, `${r.total}問、終わりました`),
     el('div.facts', {}, el('div', {}, el('b.num', {}, `${pct(r.ok, r.n)}%`), el('span', {}, '初回の正答率')), el('div', {}, el('b.num', {}, hm(r.ms)), el('span', {}, '解いた時間')), el('div', {}, el('b.num', {}, `${tom}問`), el('span', {}, '明日までの復習'))),
-    r.missed.size ? el('section', {}, el('h2', {}, `間違えた${r.missed.size}問（明日また出ます）`), el('ul.list', {}, [...r.missed.values()].map(c => el('li', {}, btn([el('span', {}, c.year ? pastName(c) : c.kind === 'cap' ? `${lawName(c.refs[0])} ${artLabel(c.refs[0])}　${c.src}` : (c.src || c.q).slice(0, 70)), el('small', {}, SUBJECTS[c.subject].name)], () => c.year ? openPast(c) : c.refs[0] && openArticle(c.refs[0]), 'item')))))
+    r.missed.size ? el('section', {}, el('h2', {}, `間違えた・分からなかった${r.missed.size}問（明日また出ます）`), el('ul.list', {}, [...r.missed.values()].map(c => el('li', {}, btn([el('span', {}, c.year ? pastName(c) : c.kind === 'cap' ? `${lawName(c.refs[0])} ${artLabel(c.refs[0])}　${c.src}` : (c.src || c.q).slice(0, 70)), el('small', {}, SUBJECTS[c.subject].name)], () => c.year ? openPast(c) : c.refs[0] && openArticle(c.refs[0]), 'item')))))
       : el('p', { style: 'margin-top:24px' }, '全問、初回で正解です。'),
     btn('ホームへ', close, 'go', { style: 'margin-top:28px' })));
   $('#quiz').scrollTop = 0;
 }
 export const key = e => {
   if (!run || $('#sheet').open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === '0') $('#quiz .dk')?.click();
   const n = +e.key; if (n >= 1 && n <= 5) $('#quiz').querySelectorAll('.ch button:not(:disabled)')[n - 1]?.click();
 };

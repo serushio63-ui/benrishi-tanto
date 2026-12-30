@@ -1,7 +1,7 @@
 /* 学習の記録（localStorage）と、読み込んだ資料（IndexedDB）。どちらも端末の中だけ */
 import { EXAM, MINUTES, DAY_START } from './config.js';
 const KEY = 'benrishi-v1';
-const blank = () => ({ v: 1, c: {}, d: {}, m: {}, a: {}, set: { exam: EXAM, examFixed: false, minutes: MINUTES, size: 1 } });
+const blank = () => ({ v: 1, c: {}, d: {}, m: {}, a: {}, h: {}, set: { exam: EXAM, examFixed: false, minutes: MINUTES, size: 1 } });
 export let S = blank();
 export function load() {
   const t = localStorage.getItem(KEY);
